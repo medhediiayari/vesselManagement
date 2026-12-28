@@ -120,7 +120,6 @@ export function useNoonDraft(report: NoonReportDetail, mode: 'autosave' | 'local
       const drop = new Set<string>();
       for (const is of issues) {
         drop.add(is.path);
-        if (is.path === 'runningHours') drop.add('consumptionBasis');
         if (is.path === 'etaNextPort') drop.add('reportDateUtc');
       }
       candidate = candidate.filter((k) => !drop.has(k));

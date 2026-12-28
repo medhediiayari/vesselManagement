@@ -1,12 +1,11 @@
 'use client';
 
 import { NOON_STATUS_LABELS } from '@amc/types';
-import { useQuery } from '@tanstack/react-query';
 import { Plus, X } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { api, type Page } from '@/lib/api';
 import { useCursorList } from '@/lib/hooks';
+import { useDebounced } from '@/components/members/use-debounced';
 import { useSession } from '@/lib/session';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/field';
@@ -16,37 +15,30 @@ import { REPORT_TYPE_LABELS } from '@/components/noon/lib';
 import { NoonTable } from '@/components/noon/noon-table';
 import type { NoonListItem } from '@/components/noon/types';
 import { LinkButton } from '@/components/voyages/common';
-import type { VoyageListItem } from '@/components/voyages/types';
 
 function NoonReportsList() {
   const sp = useSearchParams();
   const { can, me, currentVessel } = useSession();
   const [vesselId, setVesselId] = useState(sp.get('vesselId') ?? currentVessel?.id ?? '');
-  const [voyageId, setVoyageId] = useState(sp.get('voyageId') ?? '');
+  const [voyage, setVoyage] = useState(sp.get('voyage') ?? '');
+  const voyageTerm = useDebounced(voyage.trim());
   const [status, setStatus] = useState(sp.get('status') ?? '');
   const [reportType, setReportType] = useState(sp.get('reportType') ?? '');
   const [from, setFrom] = useState(sp.get('from') ?? '');
   const [to, setTo] = useState(sp.get('to') ?? '');
   // Brouillons oubliés (audit FLT-25)
   const [staleDrafts, setStaleDrafts] = useState(sp.get('staleDraftDays') ?? '');
-  // Audit FLT-12 : le filtre Voyage n'est proposé qu'avec voyages.view
-  const canVoyages = can('voyages.view');
 
   useEffect(() => {
     if (!sp.get('vesselId')) setVesselId(currentVessel?.id ?? '');
   }, [currentVessel?.id, sp]);
 
-  const voyages = useQuery({
-    queryKey: ['voyages', 'options', vesselId],
-    queryFn: () => api.get<Page<VoyageListItem>>('/voyages', { query: { vesselId: vesselId || undefined, limit: 200 } }),
-    enabled: can('voyages.view'),
-  });
   const list = useCursorList<NoonListItem>(
     ['noon-reports'],
     '/noon-reports',
     {
       vesselId: vesselId || undefined,
-      voyageId: voyageId || undefined,
+      voyage: voyageTerm || undefined,
       status: status || undefined,
       reportType: reportType || undefined,
       from: from || undefined,
@@ -55,17 +47,17 @@ function NoonReportsList() {
     },
     can('noon.view'),
   );
-  const filtered = !!(vesselId || voyageId || status || reportType || from || to || staleDrafts);
+  const filtered = !!(vesselId || voyage || status || reportType || from || to || staleDrafts);
 
   if (!can('noon.view')) return <Forbidden />;
   return (
     <>
       <PageHeader
         title="Noon Reports"
-        description="Rapports de bord (formulaire AMC en 7 sections) rattachés à un navire et un voyage. Après soumission, chaque version est figée avec son PDF."
+        description="Rapports de bord (formulaire AMC en 7 sections) par navire. Après soumission, chaque version est figée avec son PDF."
         actions={
           can('noon.create') && (
-            <LinkButton href={voyageId ? `/noon-reports/new?voyageId=${voyageId}` : '/noon-reports/new'} variant="primary" size="md">
+            <LinkButton href="/noon-reports/new" variant="primary" size="md">
               <Plus className="h-4 w-4" aria-hidden /> Nouveau Noon Report
             </LinkButton>
           )
@@ -79,10 +71,7 @@ function NoonReportsList() {
           <Select
             id="nr-vessel"
             value={vesselId}
-            onChange={(e) => {
-              setVesselId(e.target.value);
-              setVoyageId('');
-            }}
+            onChange={(e) => setVesselId(e.target.value)}
           >
             <option value="">{me.vesselScope === 'ALL_FLEET' ? 'Toute la flotte' : 'Tous mes navires'}</option>
             {me.accessibleVessels.map((v) => (
@@ -92,22 +81,12 @@ function NoonReportsList() {
             ))}
           </Select>
         </div>
-        {canVoyages && (
-          <div className="w-full sm:w-52">
-            <label className="field-label" htmlFor="nr-voyage">
-              Voyage
-            </label>
-            <Select id="nr-voyage" value={voyageId} onChange={(e) => setVoyageId(e.target.value)}>
-              <option value="">Tous</option>
-              {voyages.data?.items.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.reference}
-                  {vesselId ? '' : ` — ${v.vessel.name}`}
-                </option>
-              ))}
-            </Select>
-          </div>
-        )}
+        <div className="w-full sm:w-52">
+          <label className="field-label" htmlFor="nr-voyage">
+            Voyage
+          </label>
+          <Input id="nr-voyage" value={voyage} onChange={(e) => setVoyage(e.target.value)} placeholder="Rechercher…" maxLength={200} />
+        </div>
         <div className="w-full sm:w-44">
           <label className="field-label" htmlFor="nr-status">
             Statut
@@ -162,7 +141,7 @@ function NoonReportsList() {
             variant="ghost"
             onClick={() => {
               setVesselId('');
-              setVoyageId('');
+              setVoyage('');
               setStatus('');
               setReportType('');
               setFrom('');

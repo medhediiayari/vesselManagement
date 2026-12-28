@@ -27,6 +27,9 @@ export interface PdfTableColumn {
 
 type Doc = PDFKit.PDFDocument;
 
+/** Flèches absentes des polices standard (sorties en « ! » sinon) : ex. voyage saisi « Gabès → Varna ». */
+export const pdfSafeText = (t: string): string => t.replace(/[→⇒➔➜←⇐↔⇔]/g, '–');
+
 /**
  * Générateur PDF commun (BC/PO, Noon Report 7 sections, rapports de réception, certificats…).
  * Les documents produits sont stockés dans MinIO via FilesService.storeGenerated().
@@ -41,6 +44,8 @@ export class PdfService {
       bufferPages: true,
       info: { Title: meta.title, Author: meta.author ?? 'AMC Platform', Creator: 'AMC Platform', Producer: 'AMC Platform' },
     });
+    const writeText = doc.text.bind(doc) as (...args: unknown[]) => Doc;
+    doc.text = ((t: unknown, ...rest: unknown[]) => writeText(typeof t === 'string' ? pdfSafeText(t) : t, ...rest)) as typeof doc.text;
     const chunks: Buffer[] = [];
     doc.on('data', (c: Buffer) => chunks.push(c));
     const done = new Promise<Buffer>((resolve, reject) => {

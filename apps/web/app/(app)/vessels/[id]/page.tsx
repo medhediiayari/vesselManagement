@@ -32,10 +32,7 @@ interface Workspace {
     certificates?: { total: number; expired: number; expiringWithin90Days: number; documentMissing: number; expiryUnknown: number; pendingApprovals: number };
     cso?: { publishedDocuments: number };
     purchasing?: { openPurchaseRequests: number; openOrders: number };
-    voyages?: {
-      active: { id: string; reference: string; charterer: string | null; eta: string | null; laycanFrom: string | null; laycanTo: string | null } | null;
-      lastNoonReport: { id: string; reportDateUtc: string; status: string } | null;
-    };
+    noon?: { last: { id: string; reportDateUtc: string; status: string; voyageRef: string | null; nextPort: string | null; etaNextPort: string | null } | null };
   };
 }
 
@@ -197,7 +194,6 @@ export default function VesselWorkspacePage() {
           {s.certificates && <TabsTrigger value="certificates" count={s.certificates.total}>Certificats</TabsTrigger>}
           {s.cso && <TabsTrigger value="cso">CSO</TabsTrigger>}
           {s.purchasing && <TabsTrigger value="purchasing">Achats</TabsTrigger>}
-          {s.voyages && <TabsTrigger value="voyages">Voyages</TabsTrigger>}
           <TabsTrigger value="files">Pièces jointes</TabsTrigger>
           <TabsTrigger value="activity">Historique</TabsTrigger>
         </TabsList>
@@ -222,22 +218,24 @@ export default function VesselWorkspacePage() {
             {v.notes && <p className="mt-4 whitespace-pre-line border-t border-line pt-3 text-sm text-ink-muted">{v.notes}</p>}
           </Panel>
           <div className="space-y-4">
-            {s.voyages && (
-              <Panel title="Voyage en cours" actions={<ModuleLink href={`/voyages?${vq}`}>Voyages</ModuleLink>}>
-                {s.voyages.active ? (
-                  <Link href={`/voyages/${s.voyages.active.id}`} className="group block">
-                    <p className="ref font-semibold text-action group-hover:underline">{s.voyages.active.reference}</p>
+            {s.noon && (
+              <Panel title="Dernier Noon Report" actions={<ModuleLink href={`/noon-reports?${vq}`}>Noon Reports</ModuleLink>}>
+                {s.noon.last ? (
+                  <Link href={`/noon-reports/${s.noon.last.id}`} className="group block">
+                    <p className="font-semibold text-action group-hover:underline">{s.noon.last.voyageRef ?? 'Voyage non renseigné'}</p>
                     <p className="text-sm text-ink-muted">
-                      {s.voyages.active.charterer ?? 'Affréteur non renseigné'} · ETA <span className="tabular">{fmtDateTime(s.voyages.active.eta)}</span>
+                      <span className="tabular">{fmtDateTime(s.noon.last.reportDateUtc)}</span>
+                      {s.noon.last.nextPort && <> · prochain port {s.noon.last.nextPort}</>}
+                      {s.noon.last.etaNextPort && (
+                        <>
+                          , ETA <span className="tabular">{fmtDateTime(s.noon.last.etaNextPort)}</span>
+                        </>
+                      )}
                     </p>
                   </Link>
                 ) : (
-                  <p className="text-sm text-ink-muted">Aucun voyage actif.</p>
+                  <p className="text-sm text-ink-muted">Aucun rapport soumis.</p>
                 )}
-                <p className="mt-2 border-t border-line pt-2 text-xs text-ink-muted">
-                  Dernier Noon Report :{' '}
-                  {s.voyages.lastNoonReport ? <span className="tabular text-ink">{fmtDateTime(s.voyages.lastNoonReport.reportDateUtc)}</span> : 'aucun rapport soumis'}
-                </p>
               </Panel>
             )}
             {(s.certificates || s.crew || s.purchasing) && (
@@ -309,24 +307,6 @@ export default function VesselWorkspacePage() {
             </Panel>
           </TabsContent>
         )}
-        {s.voyages && (
-          <TabsContent value="voyages">
-            <Panel title="Voyages" actions={<ModuleLink href={`/voyages?${vq}`}>Tous les voyages du navire</ModuleLink>}>
-              {s.voyages.active ? (
-                <p className="text-sm">
-                  Voyage actif :{' '}
-                  <Link className="font-medium text-action hover:underline" href={`/voyages/${s.voyages.active.id}`}>
-                    {s.voyages.active.reference}
-                  </Link>{' '}
-                  — laycan {fmtDate(s.voyages.active.laycanFrom)} au {fmtDate(s.voyages.active.laycanTo)}
-                </p>
-              ) : (
-                <p className="text-sm text-ink-muted">Aucun voyage actif.</p>
-              )}
-            </Panel>
-          </TabsContent>
-        )}
-
         <TabsContent value="files">
           <Panel
             title="Pièces jointes du navire"

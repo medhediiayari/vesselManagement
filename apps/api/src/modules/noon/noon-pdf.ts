@@ -5,7 +5,6 @@ function fmtValue(kind: string, v: SnapshotValue, unit?: string, key?: string): 
   if (v === null || v === '') return null;
   if (kind === 'datetime') return `${String(v).slice(0, 16).replace('T', ' ')} UTC`;
   if (key === 'utcOffsetMinutes') return formatUtcOffset(Number(v));
-  if (key === 'consumptionBasis') return CONSUMPTION_BASIS_LABELS[String(v)] ?? String(v);
   if (key === 'windForceBeaufort') return `${v} Bft`;
   return unit ? `${v} ${unit}` : String(v);
 }
@@ -18,10 +17,12 @@ export function renderNoonPdf(pdf: PdfService, s: NoonSnapshot, opts: { reason?:
   const general = s.sections.general;
   const reportUtc = general.reportDateUtc ? `${String(general.reportDateUtc).slice(0, 16).replace('T', ' ')} UTC` : '—';
   const stamp = String(general.reportDateUtc ?? '').slice(0, 16).replace(/[-:T]/g, '');
+  // Bandeau sur une ligne : voyage abrégé, texte intégral en section 1
+  const voyage = s.voyage.reference.length > 40 ? `${s.voyage.reference.slice(0, 39)}…` : s.voyage.reference;
   return pdf.render(
     {
       title: `${String(general.reportType ?? 'NOON')} Report`,
-      subtitle: `${s.vessel.name}${s.vessel.imoNumber ? ` — IMO ${s.vessel.imoNumber}` : ''} — Voyage ${s.voyage.reference}`,
+      subtitle: `${s.vessel.name}${s.vessel.imoNumber ? ` — IMO ${s.vessel.imoNumber}` : ''} — Voyage ${voyage}`,
       reference: `${s.vessel.code}-NR-${stamp} rév. ${s.revisionNo}`,
       meta: [
         ['Date du rapport (UTC)', reportUtc],
@@ -45,7 +46,8 @@ export function renderNoonPdf(pdf: PdfService, s: NoonSnapshot, opts: { reason?:
             2,
           );
         }
-        const short = section.fields.filter((f) => !f.long);
+        // Voyage : déjà affiché dans l'en-tête de la section 1
+        const short = section.fields.filter((f) => !f.long && f.key !== 'voyageRef');
         const long = section.fields.filter((f) => f.long);
         if (short.length) {
           b.fields(
@@ -55,10 +57,9 @@ export function renderNoonPdf(pdf: PdfService, s: NoonSnapshot, opts: { reason?:
         }
         for (const f of long) b.paragraph(f.label, (values[f.key] as string | null) ?? null);
         if (section.key === 'engineFuel') {
-          b.note(
-            `Base de consommation déclarée : ${CONSUMPTION_BASIS_LABELS[String(values.consumptionBasis)] ?? '—'}. ` +
-              'Valeurs saisies telles quelles (since last report / daily / ROB) : aucun cumul calculé automatiquement.',
-          );
+          // Base de consommation : seulement sur les révisions figées qui la portent encore
+          const basis = values.consumptionBasis ? `Base de consommation déclarée : ${CONSUMPTION_BASIS_LABELS[String(values.consumptionBasis)] ?? '—'}. ` : '';
+          b.note(`${basis}Valeurs saisies telles quelles : aucun cumul calculé automatiquement.`);
         }
       }
       if (opts.reason) {

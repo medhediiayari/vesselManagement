@@ -2,6 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { NoonReport, NoonReportRevision, NoonStatus, Prisma } from '@prisma/client';
 import { Errors } from '../../common/errors';
 import { cursorArgs, toPage } from '../../common/pagination';
+import { containsText } from '../../common/utils/like';
 import { Db, PrismaService, Tx } from '../../prisma/prisma.service';
 import { AccessService } from '../access/access.service';
 import { AuthContext, can, vesselWhere } from '../access/auth-context';
@@ -38,7 +39,6 @@ import {
   localDayKey,
   localTimeLabel,
   noonPlausibilityWarnings,
-  reportDateBeforeVoyage,
   sameReportSlot,
   validateForSubmission,
   validateNoonConsistency,
@@ -48,13 +48,10 @@ import {
 export const OWNER_NOON_REVISION_PDF = 'noon_report_revision_pdf';
 export const OWNER_NOON_ATTACHMENT = 'noon_report_attachment';
 
-/** Un Noon Report n'est saisi que sur un voyage planifié ou en cours. */
-const REPORTABLE_VOYAGE_STATUSES = ['PLANNED', 'ACTIVE'];
 /** Audit FLT-05 : plus aucun rapport sur un navire vendu ou inactif. */
 const CLOSED_VESSEL_STATUSES = ['SOLD', 'INACTIVE'];
 /** Statuts d'un rapport transmis (référence pour les contrôles de vraisemblance). */
 const SENT_STATUSES: NoonStatus[] = ['SUBMITTED', 'ACKNOWLEDGED', 'CORRECTION_REQUESTED', 'CORRECTED'];
-const VOYAGE_BOUNDS_SELECT = { id: true, vesselId: true, status: true, reference: true, createdAt: true, etd: true, atd: true, laycanFrom: true } as const;
 const TX_OPTIONS = { timeout: 30_000 };
 
 function pickNoonValues(r: Record<string, unknown>): NoonValues {
@@ -64,7 +61,7 @@ function pickNoonValues(r: Record<string, unknown>): NoonValues {
 }
 
 /**
- * Noon Reports (CDC §8, V1 §11) : formulaire AMC en 7 sections rattaché à un navire ET un voyage,
+ * Noon Reports (CDC §8, V1 §11) : formulaire AMC en 7 sections rattaché à un navire (voyage saisi librement),
  * autosave sécurisé (verrou optimiste), soumission figée en révision immuable + PDF, accusé
  * de réception Ops, demande de correction, correction en NOUVELLE révision (audit old/new).
  */
@@ -129,7 +126,7 @@ export class NoonService implements OnModuleInit {
       AND: [
         vesselWhere(ctx) as Prisma.NoonReportWhereInput,
         q.vesselId ? { vesselId: q.vesselId } : {},
-        q.voyageId ? { voyageId: q.voyageId } : {},
+        q.voyage ? { voyageRef: containsText(q.voyage) } : {},
         q.status ? { status: q.status } : {},
         q.reportType ? { reportType: q.reportType } : {},
         q.from ? { reportDateUtc: { gte: q.from } } : {},
@@ -145,7 +142,7 @@ export class NoonService implements OnModuleInit {
         select: {
           id: true,
           vesselId: true,
-          voyageId: true,
+          voyageRef: true,
           reportType: true,
           reportDateUtc: true,
           utcOffsetMinutes: true,
@@ -166,7 +163,6 @@ export class NoonService implements OnModuleInit {
           createdAt: true,
           updatedAt: true,
           vessel: { select: { id: true, code: true, name: true } },
-          voyage: { select: { id: true, reference: true, status: true } },
         },
         ...cursorArgs(q),
       }),
@@ -194,7 +190,6 @@ export class NoonService implements OnModuleInit {
       where: { id },
       include: {
         vessel: { select: { id: true, code: true, name: true, imoNumber: true, timezone: true } },
-        voyage: { select: { id: true, reference: true, status: true } },
         revisions: { orderBy: { revisionNo: 'asc' }, select: { id: true, revisionNo: true, reason: true, pdfFileId: true, createdById: true, createdAt: true } },
         attachments: { orderBy: { createdAt: 'asc' } },
       },
@@ -203,9 +198,7 @@ export class NoonService implements OnModuleInit {
       this.labels([r.createdById, r.submittedById, r.acknowledgedById, ...r.revisions.map((x) => x.createdById), ...r.attachments.map((a) => a.uploadedById)]),
       this.prisma.storedFile.findMany({ where: { id: { in: r.attachments.map((a) => a.fileId) } } }),
     ]);
-    // Audit FLT-18 : brouillon d'un voyage clôturé figé (ni modification ni soumission) ; suppression proposée
-    const voyageOpen = REPORTABLE_VOYAGE_STATUSES.includes(r.voyage.status);
-    const editable = NOON_EDITABLE_STATUSES.includes(r.status) && (r.status !== 'DRAFT' || voyageOpen);
+    const editable = NOON_EDITABLE_STATUSES.includes(r.status);
     const previous = editable ? await this.previousSent(r) : null;
     return {
       ...r,
@@ -222,11 +215,10 @@ export class NoonService implements OnModuleInit {
       submissionCheck: editable ? validateForSubmission(pickNoonValues(r), new Date()) : [],
       /** Avertissements non bloquants (vraisemblance, audit FLT-11) */
       submissionWarnings: editable ? noonPlausibilityWarnings(pickNoonValues(r), previous) : [],
-      voyageOpen,
       allowedTransitions: NOON_TRANSITIONS[r.status],
       permissions: {
         edit: editable && (r.status === 'DRAFT' ? can(ctx, 'noon.create') : can(ctx, 'noon.create') || can(ctx, 'noon.correct')),
-        submit: r.status === 'DRAFT' && voyageOpen && can(ctx, 'noon.submit'),
+        submit: r.status === 'DRAFT' && can(ctx, 'noon.submit'),
         discard: r.status === 'DRAFT' && r.currentRevisionNo === 0 && (r.createdById === ctx.userId || can(ctx, 'noon.correct')),
         acknowledge:
           (r.status === 'SUBMITTED' || r.status === 'CORRECTED') &&
@@ -251,28 +243,21 @@ export class NoonService implements OnModuleInit {
   // Brouillon : création + autosave
   // ---------------------------------------------------------------------------
 
-  /** Un rapport appartient toujours à un navire ET à un voyage de ce navire (CDC §8.1). */
+  /** Un rapport appartient à un navire ; le voyage est saisi librement par le bord. */
   async create(ctx: AuthContext, dto: CreateNoonReportDto) {
-    const { voyageId, vesselId, ...fields } = dto;
-    const voyage = await this.prisma.voyage.findUnique({ where: { id: voyageId }, select: VOYAGE_BOUNDS_SELECT });
-    if (!voyage) throw Errors.notFound('Voyage');
-    this.access.assertVesselAccess(ctx, voyage.vesselId);
-    if (vesselId && vesselId !== voyage.vesselId) throw Errors.validation('Le voyage n’appartient pas à ce navire');
-    if (!REPORTABLE_VOYAGE_STATUSES.includes(voyage.status)) {
-      throw Errors.business(`Voyage ${voyage.reference} ${voyage.status} : Noon Report possible uniquement sur un voyage planifié ou en cours`);
-    }
-    await this.assertVesselReporting(voyage.vesselId);
-    const bound = reportDateBeforeVoyage(fields.reportDateUtc, voyage);
-    this.assertValid([...validateNoonRanges(fields as NoonValues), ...validateNoonConsistency(fields as NoonValues, new Date()), ...(bound ? [bound] : [])]);
-    await this.assertUniqueSlot(voyageId, { reportType: fields.reportType, reportDateUtc: fields.reportDateUtc, utcOffsetMinutes: fields.utcOffsetMinutes });
+    const { vesselId, ...fields } = dto;
+    this.access.assertVesselAccess(ctx, vesselId);
+    await this.assertVesselReporting(vesselId);
+    this.assertValid([...validateNoonRanges(fields as NoonValues), ...validateNoonConsistency(fields as NoonValues, new Date())]);
+    await this.assertUniqueSlot(vesselId, { reportType: fields.reportType, reportDateUtc: fields.reportDateUtc, utcOffsetMinutes: fields.utcOffsetMinutes });
 
     return this.prisma.$transaction(async (tx) => {
       const r = await tx.noonReport.create({
-        data: { ...fields, vesselId: voyage.vesselId, voyageId, status: 'DRAFT', createdById: ctx.userId } as Prisma.NoonReportUncheckedCreateInput,
+        data: { ...fields, vesselId, status: 'DRAFT', createdById: ctx.userId } as Prisma.NoonReportUncheckedCreateInput,
       });
       await this.audit.record(
         ctx,
-        { action: 'noon.created', module: 'noon', entityType: 'noon_report', entityId: r.id, vesselId: r.vesselId, after: r, metadata: { voyageId } },
+        { action: 'noon.created', module: 'noon', entityType: 'noon_report', entityId: r.id, vesselId: r.vesselId, after: r },
         tx,
       );
       return { ...r, reportDateLocal: localTimeLabel(r.reportDateUtc, r.utcOffsetMinutes) };
@@ -288,16 +273,10 @@ export class NoonService implements OnModuleInit {
     }
     if (before.status === 'DRAFT' && !can(ctx, 'noon.create')) throw Errors.forbidden('Permission requise : noon.create', { permission: 'noon.create' });
     if (before.lockVersion !== expectedVersion) throw Errors.staleVersion(undefined, { currentVersion: before.lockVersion });
-    const voyage = await this.prisma.voyage.findUniqueOrThrow({ where: { id: before.voyageId }, select: VOYAGE_BOUNDS_SELECT });
-    if (before.status === 'DRAFT' && !REPORTABLE_VOYAGE_STATUSES.includes(voyage.status)) {
-      // Audit FLT-18 : une modification ne pourrait jamais être soumise
-      throw Errors.invalidState(`Voyage ${voyage.reference} clôturé ou annulé : brouillon figé, à supprimer`, { voyageStatus: voyage.status });
-    }
     const merged = { ...pickNoonValues(before), ...(fields as NoonValues) };
-    const bound = fields.reportDateUtc ? reportDateBeforeVoyage(fields.reportDateUtc, voyage) : null;
-    this.assertValid([...validateNoonRanges(fields as NoonValues), ...validateNoonConsistency(merged, new Date()), ...(bound ? [bound] : [])]);
+    this.assertValid([...validateNoonRanges(fields as NoonValues), ...validateNoonConsistency(merged, new Date())]);
     if (this.slotChanged(before, fields)) {
-      await this.assertUniqueSlot(before.voyageId, this.slotOf(before, fields), id);
+      await this.assertUniqueSlot(before.vesselId, this.slotOf(before, fields), id);
     }
     return this.prisma.$transaction(async (tx) => {
       await this.updateLocked(tx, before, expectedVersion, fields as Prisma.NoonReportUncheckedUpdateManyInput);
@@ -320,10 +299,6 @@ export class NoonService implements OnModuleInit {
     const r = await this.getAccessible(ctx, id);
     if (r.status !== 'DRAFT') throw Errors.alreadyProcessed('Noon Report déjà soumis');
     if (r.lockVersion !== expectedVersion) throw Errors.staleVersion(undefined, { currentVersion: r.lockVersion });
-    const voyage = await this.prisma.voyage.findUniqueOrThrow({ where: { id: r.voyageId }, select: { status: true, reference: true } });
-    if (!REPORTABLE_VOYAGE_STATUSES.includes(voyage.status)) {
-      throw Errors.business(`Voyage ${voyage.reference} ${voyage.status} : soumission impossible`);
-    }
     await this.assertVesselReporting(r.vesselId);
     this.assertValid(validateForSubmission(pickNoonValues(r), new Date()), 'Noon Report incomplet ou invalide : soumission refusée');
 
@@ -349,7 +324,7 @@ export class NoonService implements OnModuleInit {
           vesselId: r.vesselId,
           before: { status: 'DRAFT' },
           after: { status: 'SUBMITTED', revisionNo, pdfFileId: revision.pdfFileId },
-          metadata: { voyageId: r.voyageId, revisionId: revision.id },
+          metadata: { voyage: r.voyageRef, revisionId: revision.id },
         },
         tx,
       );
@@ -486,14 +461,9 @@ export class NoonService implements OnModuleInit {
     if (r.lockVersion !== dto.expectedVersion) throw Errors.staleVersion(undefined, { currentVersion: r.lockVersion });
     const changes: NoonChanges = dto.changes ?? {};
     const values = { ...pickNoonValues(r), ...(changes as NoonValues) };
-    const voyage = changes.reportDateUtc ? await this.prisma.voyage.findUniqueOrThrow({ where: { id: r.voyageId }, select: VOYAGE_BOUNDS_SELECT }) : null;
-    const bound = voyage && changes.reportDateUtc ? reportDateBeforeVoyage(changes.reportDateUtc, voyage) : null;
-    this.assertValid(
-      [...validateForSubmission(values, new Date()), ...(bound ? [bound] : [])],
-      'Correction invalide : champs minimaux manquants ou valeurs hors plage',
-    );
+    this.assertValid(validateForSubmission(values, new Date()), 'Correction invalide : champs minimaux manquants ou valeurs hors plage');
     if (this.slotChanged(r, changes)) {
-      await this.assertUniqueSlot(r.voyageId, this.slotOf(r, changes), id);
+      await this.assertUniqueSlot(r.vesselId, this.slotOf(r, changes), id);
     }
     const previous = await this.prisma.noonReportRevision.findFirst({ where: { noonReportId: id }, orderBy: { revisionNo: 'desc' } });
     const prevSnapshot = (previous?.data as unknown as NoonSnapshot | undefined) ?? null;
@@ -597,7 +567,7 @@ export class NoonService implements OnModuleInit {
           entityId: id,
           vesselId: r.vesselId,
           before: pickNoonValues(r) as never,
-          metadata: { voyageId: r.voyageId, attachments: atts.length },
+          metadata: { attachments: atts.length },
         },
         tx,
       );
@@ -668,16 +638,16 @@ export class NoonService implements OnModuleInit {
   }
 
   /**
-   * Un seul rapport par voyage et par créneau (audit FLT-07) : même jour local du bord pour
+   * Un seul rapport par navire et par créneau (audit FLT-07) : même jour local du bord pour
    * NOON / MIDNIGHT (sinon les consommations sont comptées deux fois), même horodatage pour
    * ARRIVAL / DEPARTURE. Un rapport archivé ne bloque que le même horodatage (index unique en base).
    */
-  private async assertUniqueSlot(voyageId: string, slot: ReportSlot, excludeId?: string) {
+  private async assertUniqueSlot(vesselId: string, slot: ReportSlot, excludeId?: string) {
     // Fenêtre de 2 jours de part et d'autre : couvre tous les décalages horaires (-12 h / +14 h)
     const window = 2 * 86_400_000;
     const candidates = await this.prisma.noonReport.findMany({
       where: {
-        voyageId,
+        vesselId,
         reportType: slot.reportType,
         reportDateUtc: { gte: new Date(slot.reportDateUtc.getTime() - window), lte: new Date(slot.reportDateUtc.getTime() + window) },
         ...(excludeId ? { id: { not: excludeId } } : {}),
@@ -691,8 +661,8 @@ export class NoonService implements OnModuleInit {
       const daily = dup.reportType === 'NOON' || dup.reportType === 'MIDNIGHT';
       throw Errors.duplicate(
         daily
-          ? `Un rapport ${dup.reportType} existe déjà pour ce voyage le ${localDayKey(dup.reportDateUtc, dup.utcOffsetMinutes)} (jour local du bord)`
-          : 'Un rapport de ce type existe déjà à cette date pour ce voyage',
+          ? `Un rapport ${dup.reportType} existe déjà pour ce navire le ${localDayKey(dup.reportDateUtc, dup.utcOffsetMinutes)} (jour local du bord)`
+          : 'Un rapport de ce type existe déjà à cette date pour ce navire',
         { existingId: dup.id },
       );
     }
@@ -721,10 +691,10 @@ export class NoonService implements OnModuleInit {
     }
   }
 
-  /** Dernier rapport transmis avant celui-ci sur le même voyage (référence de vraisemblance). */
+  /** Dernier rapport transmis avant celui-ci sur le même navire (référence de vraisemblance). */
   private async previousSent(r: NoonReport): Promise<PreviousReport | null> {
     return this.prisma.noonReport.findFirst({
-      where: { voyageId: r.voyageId, id: { not: r.id }, status: { in: SENT_STATUSES }, reportDateUtc: { lt: r.reportDateUtc } },
+      where: { vesselId: r.vesselId, id: { not: r.id }, status: { in: SENT_STATUSES }, reportDateUtc: { lt: r.reportDateUtc } },
       orderBy: { reportDateUtc: 'desc' },
       select: { reportDateUtc: true, foRobMt: true, doRobMt: true },
     });
@@ -746,7 +716,7 @@ export class NoonService implements OnModuleInit {
   private async snapshot(tx: Tx, r: NoonReport, values: NoonValues, revisionNo: number, at: Date, ctx: AuthContext): Promise<NoonSnapshot> {
     // Requêtes séquentielles : client de transaction interactive
     const vessel = await tx.vessel.findUniqueOrThrow({ where: { id: r.vesselId }, select: { id: true, code: true, name: true, imoNumber: true } });
-    const voyage = await tx.voyage.findUniqueOrThrow({ where: { id: r.voyageId }, select: { id: true, reference: true } });
+    const voyage = { id: r.voyageId, reference: String(values.voyageRef ?? '') };
     return buildNoonSnapshot(values, { revisionNo, frozenAt: at, author: { id: ctx.userId, displayName: ctx.displayName }, vessel, voyage });
   }
 

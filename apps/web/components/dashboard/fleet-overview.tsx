@@ -11,26 +11,9 @@ import { formatCoordinate } from '@/components/noon/lib';
 import { Badge, StatusBadge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/states';
 import { ScrollHint } from './dashboard-card';
-import type { ActiveVoyage, VesselWorkspace } from './types';
+import type { VesselWorkspace } from './types';
 
 const muted = <span className="text-ink-soft">—</span>;
-
-/** Situation déduite des données déclarées : voyage actif + escale en cours (ATA sans ATD). */
-function Situation({ voyage, itinerary }: { voyage: { id: string; reference: string } | null; itinerary: ActiveVoyage | undefined }) {
-  if (!voyage) return <span className="text-sm text-ink-muted">Sans voyage actif</span>;
-  const alongside = itinerary?.alongsidePort;
-  return (
-    <>
-      <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-ink">
-        <span className={cn('h-2 w-2 shrink-0 rounded-full', alongside ? 'bg-info' : 'bg-ok')} aria-hidden />
-        {alongside ? 'À quai' : 'En route'}
-      </span>
-      <Link href={`/voyages/${voyage.id}`} className="ref block truncate text-xs text-action hover:underline">
-        {voyage.reference}
-      </Link>
-    </>
-  );
-}
 
 function CertificateRatio({ vesselId, c }: { vesselId: string; c: NonNullable<VesselWorkspace['sections']['certificates']> }) {
   if (!c.total) return <span className="text-sm text-ink-muted">Aucun</span>;
@@ -60,23 +43,20 @@ function CertificateRatio({ vesselId, c }: { vesselId: string; c: NonNullable<Ve
 export function FleetOverview({
   vessels,
   results,
-  activeVoyages,
 }: {
   vessels: VesselRef[];
   results: UseQueryResult<VesselWorkspace>[];
-  activeVoyages: ActiveVoyage[];
 }) {
-  const itineraries = new Map(activeVoyages.map((v) => [v.id, v]));
   return (
     <>
       <ScrollHint />
       <div className="relative -mx-4 overflow-x-auto">
         <table className="table-amc min-w-[700px]">
-          <caption className="sr-only">Aperçu de la flotte : type, situation, dernière position déclarée et certificats par navire</caption>
+          <caption className="sr-only">Aperçu de la flotte : type, voyage déclaré, dernière position déclarée et certificats par navire</caption>
           <thead>
             <tr>
               <th scope="col">Navire</th>
-              <th scope="col">Situation</th>
+              <th scope="col">Voyage déclaré</th>
               <th scope="col">Dernière position</th>
               <th scope="col">Prochain port</th>
               <th scope="col">Certificats valides</th>
@@ -87,11 +67,7 @@ export function FleetOverview({
               const r = results[i];
               const ws = r?.data;
               const s = ws?.sections;
-              const voyage = s?.voyages?.active ?? null;
-              const itinerary = voyage ? itineraries.get(voyage.id) : undefined;
-              const noon = s?.voyages?.lastNoonReport ?? null;
-              const nextPortName = noon?.nextPort ?? itinerary?.nextPort?.name ?? null;
-              const nextPortEta = noon?.nextPort ? noon.etaNextPort : (itinerary?.nextPort?.eta ?? null);
+              const noon = s?.noon?.last ?? null;
               return (
                 <tr key={v.id}>
                   <td>
@@ -129,15 +105,17 @@ export function FleetOverview({
                       <td>
                         {v.status !== 'ACTIVE' ? (
                           <StatusBadge status={v.status} labels={VESSEL_STATUS_LABELS} />
-                        ) : s.voyages ? (
-                          <Situation voyage={voyage} itinerary={itinerary} />
+                        ) : noon?.voyageRef ? (
+                          <Link href={`/noon-reports/${noon.id}`} className="text-sm text-action hover:underline">
+                            {noon.voyageRef}
+                          </Link>
                         ) : (
                           muted
                         )}
                       </td>
                       <td>
                         {!noon ? (
-                          s.voyages && s.voyages.lastNoonReport === null && voyage ? <span className="text-sm text-ink-muted">Aucun Noon Report</span> : muted
+                          s.noon ? <span className="text-sm text-ink-muted">Aucun Noon Report</span> : muted
                         ) : (
                           <>
                             {noon.latitude || noon.longitude ? (
@@ -152,15 +130,14 @@ export function FleetOverview({
                             <span className="block whitespace-nowrap text-xs text-ink-muted" title={fmtDateTime(noon.reportDateUtc)}>
                               Noon {fmtRelative(noon.reportDateUtc)}
                             </span>
-                            {itinerary?.noonReportMissing && <span className="block text-xs font-medium text-warn">Non reçu &gt; 30 h</span>}
                           </>
                         )}
                       </td>
                       <td>
-                        {nextPortName ? (
+                        {noon?.nextPort ? (
                           <>
-                            <span className="block truncate text-sm text-ink">{nextPortName}</span>
-                            {nextPortEta && <span className="tabular block whitespace-nowrap text-xs text-ink-muted">ETA {fmtDateTime(nextPortEta)}</span>}
+                            <span className="block truncate text-sm text-ink">{noon.nextPort}</span>
+                            {noon.etaNextPort && <span className="tabular block whitespace-nowrap text-xs text-ink-muted">ETA {fmtDateTime(noon.etaNextPort)}</span>}
                           </>
                         ) : (
                           muted

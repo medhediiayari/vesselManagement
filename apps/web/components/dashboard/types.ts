@@ -26,12 +26,8 @@ export interface DashboardData {
     openVariances: number;
     recentPurchaseRequests: RecentPurchaseRequest[];
   };
-  voyages?: {
-    active: ActiveVoyage[];
-    planned: number;
-    completedLast90Days: number;
-    noonReportsMissing: number;
-  };
+  /** Derniers Noon (12 h) et Midnight (0 h) attendus et non soumis, par navire actif */
+  noon?: { missing: { vesselId: string; vesselName: string; reportType: 'NOON' | 'MIDNIGHT'; localDate: string }[] };
   cso?: {
     published: number;
     pendingApproval: number;
@@ -41,7 +37,7 @@ export interface DashboardData {
     truncated: boolean;
     recent: RecentCsoDocument[];
   };
-  myTasks: { certificateRenewals: number; voyageTasks: number; returnedCertificateRequests: number };
+  myTasks: { certificateRenewals: number; returnedCertificateRequests: number };
 }
 
 export interface RecentPurchaseRequest {
@@ -55,21 +51,6 @@ export interface RecentPurchaseRequest {
   vessel: { id: string; code: string; name: string };
   lineCount: number;
   overdue: boolean;
-}
-
-export interface ActiveVoyage {
-  id: string;
-  reference: string;
-  charterer: string | null;
-  eta: string | null;
-  vessel: { id: string; code: string; name: string };
-  departurePort: string | null;
-  arrivalPort: string | null;
-  /** Escale en cours : ATA constatée sans ATD */
-  alongsidePort: string | null;
-  nextPort: { name: string; eta: string | null } | null;
-  lastNoonReportAt: string | null;
-  noonReportMissing: boolean | null;
 }
 
 export interface RecentCsoDocument {
@@ -91,12 +72,12 @@ export interface VesselWorkspace {
     crew?: { onboard: number; planned: number };
     certificates?: { total: number; expired: number; expiringWithin90Days: number; documentMissing: number; expiryUnknown: number; pendingApprovals: number };
     purchasing?: { openPurchaseRequests: number; openOrders: number };
-    voyages?: {
-      active: { id: string; reference: string; charterer: string | null; eta: string | null } | null;
-      lastNoonReport: {
+    noon?: {
+      last: {
         id: string;
         reportDateUtc: string;
         status: string;
+        voyageRef: string | null;
         latitude: string | null;
         longitude: string | null;
         nextPort: string | null;

@@ -197,7 +197,7 @@ export function TypeFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={type ? (readOnly ? `Type ${type.code}` : `Modifier le type ${type.code}`) : 'Nouveau type de certificat'}
-      description={type ? `${type.certificateCount} certificat(s) utilisent ce type. Aucun type n’est supprimé : désactivez-le.` : 'Les types inactifs ne sont plus proposés à la création.'}
+      description={type ? `${type.certificateCount} certificat(s) utilisent ce type. Désactivez-le pour ne plus le proposer.` : 'Les types inactifs ne sont plus proposés à la création.'}
       size="lg"
       footer={
         readOnly ? (

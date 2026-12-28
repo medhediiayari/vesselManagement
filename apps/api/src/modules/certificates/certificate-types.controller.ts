@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Auth, RequirePermissions } from '../../common/decorators';
 import type { AuthContext } from '../access/auth-context';
@@ -47,6 +47,13 @@ export class CertificateTypesController {
   @RequirePermissions('certificates.types.manage')
   update(@Auth() ctx: AuthContext, @Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCertificateTypeDto) {
     return this.types.updateType(ctx, id, dto);
+  }
+
+  /** Retire le type de la liste : supprimé s'il n'a jamais servi, désactivé sinon. */
+  @Delete(':id')
+  @RequirePermissions('certificates.types.manage')
+  remove(@Auth() ctx: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
+    return this.types.removeType(ctx, id);
   }
 
   /** Remplace la liste des validateurs (USER / ROLE / DEPARTMENT). */

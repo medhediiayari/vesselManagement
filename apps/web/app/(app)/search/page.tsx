@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, type ReactNode } from 'react';
-import { MEMBER_STATUS_LABELS, PO_STATUS_LABELS, PR_STATUS_LABELS, VESSEL_STATUS_LABELS, VOYAGE_STATUS_LABELS } from '@amc/types';
+import { MEMBER_STATUS_LABELS, PO_STATUS_LABELS, PR_STATUS_LABELS, VESSEL_STATUS_LABELS } from '@amc/types';
 import { api } from '@/lib/api';
 import { fmtDate } from '@/lib/format';
 import { useSession } from '@/lib/session';
@@ -18,7 +18,6 @@ interface SearchResult {
   certificates?: { id: string; currentNumber: string | null; currentExpiryOn: string | null; type: { code: string; name: string }; vessel: { name: string } | null; member: { firstName: string; lastName: string } | null }[];
   purchaseRequests?: { id: string; number: string; subject: string; status: string; vessel: { code: string } }[];
   purchaseOrders?: { id: string; number: string; status: string; supplier: { name: string }; vessel: { code: string } }[];
-  voyages?: { id: string; reference: string; status: string; charterer: string | null; vessel: { code: string; name: string } }[];
   suppliers?: { id: string; code: string; name: string; isActive: boolean }[];
 }
 
@@ -79,11 +78,6 @@ function Results() {
       <Group title="Bons de commande" count={r.purchaseOrders?.length ?? 0}>
         {r.purchaseOrders?.map((p) => (
           <Row key={p.id} href={`/purchasing/orders/${p.id}`}><span className="font-medium text-navy">{p.number}</span><span className="text-ink-muted">{p.supplier.name}</span><StatusBadge status={p.status} labels={PO_STATUS_LABELS} /></Row>
-        ))}
-      </Group>
-      <Group title="Voyages" count={r.voyages?.length ?? 0}>
-        {r.voyages?.map((v) => (
-          <Row key={v.id} href={`/voyages/${v.id}`}><span className="font-medium text-navy">{v.reference}</span><span className="text-ink-muted">{v.vessel.name} {v.charterer ? `— ${v.charterer}` : ''}</span><StatusBadge status={v.status} labels={VOYAGE_STATUS_LABELS} /></Row>
         ))}
       </Group>
       <Group title="Fournisseurs" count={r.suppliers?.length ?? 0}>

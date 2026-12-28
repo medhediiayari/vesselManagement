@@ -8,7 +8,6 @@ import { useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ApiError, api } from '@/lib/api';
 import { fmtDateTime } from '@/lib/format';
-import { useSession } from '@/lib/session';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
@@ -61,9 +60,6 @@ function issuesFromError(e: unknown): NoonIssue[] {
  */
 export function NoonReportView({ report, refetch }: { report: NoonReportDetail; refetch: () => Promise<unknown> }) {
   const qc = useQueryClient();
-  const { can } = useSession();
-  // Audit FLT-12 : sans voyages.view, le voyage est cité sans lien (évite « Accès refusé »)
-  const canVoyages = can('voyages.view');
   const warnings = report.submissionWarnings ?? [];
   const canDiscard = report.permissions.discard ?? (report.status === 'DRAFT' && report.currentRevisionNo === 0 && report.permissions.edit);
   const [correcting, setCorrecting] = useState(false);
@@ -90,7 +86,6 @@ export function NoonReportView({ report, refetch }: { report: NoonReportDetail; 
     await Promise.all([
       refetch(),
       qc.invalidateQueries({ queryKey: noonKeys.list }),
-      qc.invalidateQueries({ queryKey: ['voyage', report.voyageId] }),
       qc.invalidateQueries({ queryKey: noonKeys.revisions(report.id) }),
     ]);
   };
@@ -179,14 +174,7 @@ export function NoonReportView({ report, refetch }: { report: NoonReportDetail; 
         {report.vessel.imoNumber && <span className="text-ink-muted"> · IMO {report.vessel.imoNumber}</span>}
       </span>
       <span>
-        Voyage{' '}
-        {canVoyages ? (
-          <Link href={`/voyages/${report.voyage.id}?tab=noon`} className="ref font-medium text-action hover:underline">
-            {report.voyage.reference}
-          </Link>
-        ) : (
-          <span className="ref font-medium">{report.voyage.reference}</span>
-        )}
+        Voyage <span className="font-medium">{report.voyageRef ?? '—'}</span>
       </span>
       <span className="tabular text-ink-muted">Heure locale : {mode === 'readonly' ? report.reportDateLocal : localLabel(draft.apiValues.reportDateUtc as string | null, Number(draft.values.utcOffsetMinutes || 0))}</span>
     </span>
@@ -197,7 +185,7 @@ export function NoonReportView({ report, refetch }: { report: NoonReportDetail; 
       <PageHeader
         breadcrumb={[
           { label: 'Noon Reports', href: '/noon-reports' },
-          { label: report.voyage.reference, href: canVoyages ? `/voyages/${report.voyage.id}?tab=noon` : undefined },
+          { label: report.vessel.name },
           { label: `${REPORT_TYPE_LABELS[report.reportType]} ${report.reportDateUtc.slice(0, 10)}` },
         ]}
         title={
@@ -261,11 +249,6 @@ export function NoonReportView({ report, refetch }: { report: NoonReportDetail; 
                 ? 'Modifiez les valeurs (enregistrement automatique) puis « Soumettre la correction » avec un motif : une nouvelle révision et son PDF seront créés, la révision d’origine reste intacte.'
                 : `En attente de la correction par le bord. La révision ${report.currentRevisionNo} reste consultable et intacte.`}
             </p>
-          </Notice>
-        )}
-        {report.status === 'DRAFT' && report.voyageOpen === false && (
-          <Notice tone="warn" title="Voyage clôturé ou annulé">
-            Ce brouillon ne peut plus être modifié ni soumis. {canDiscard ? 'Supprimez-le s’il n’a plus d’utilité.' : 'Seul son auteur ou un correcteur habilité peut le supprimer.'}
           </Notice>
         )}
         {report.status === 'DRAFT' && !report.permissions.submit && report.permissions.edit && (
@@ -404,7 +387,7 @@ export function NoonReportView({ report, refetch }: { report: NoonReportDetail; 
           toast.success('Brouillon supprimé');
           await qc.invalidateQueries({ queryKey: noonKeys.list });
           qc.removeQueries({ queryKey: noonKeys.detail(report.id) });
-          router.push(canVoyages ? `/voyages/${report.voyage.id}?tab=noon` : '/noon-reports');
+          router.push('/noon-reports');
         }}
       />
 

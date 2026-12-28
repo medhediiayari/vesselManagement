@@ -27,7 +27,6 @@ export function NoonTable({
   loadingMore,
   total,
   showVessel = true,
-  showVoyage = true,
   empty,
 }: {
   rows: NoonListItem[] | undefined;
@@ -39,7 +38,6 @@ export function NoonTable({
   loadingMore?: boolean;
   total?: number;
   showVessel?: boolean;
-  showVoyage?: boolean;
   empty?: ReactNode;
 }) {
   const router = useRouter();
@@ -56,7 +54,7 @@ export function NoonTable({
     },
     { key: 'type', header: 'Type', cell: (r) => REPORT_TYPE_LABELS[r.reportType] ?? r.reportType },
     ...(showVessel ? [{ key: 'vessel', header: 'Navire', cell: (r: NoonListItem) => r.vessel.name, hideBelow: 'md' as const }] : []),
-    ...(showVoyage ? [{ key: 'voyage', header: 'Voyage', cell: (r: NoonListItem) => <span className="ref">{r.voyage.reference}</span>, hideBelow: 'md' as const }] : []),
+    { key: 'voyage', header: 'Voyage', cell: (r) => r.voyageRef ?? '—', hideBelow: 'md' },
     { key: 'pos', header: 'Position', cell: (r) => <span className="whitespace-nowrap text-xs tabular">{formatPosition(r.latitude, r.longitude)}</span>, hideBelow: 'lg' },
     {
       key: 'speed',

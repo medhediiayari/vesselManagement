@@ -30,7 +30,7 @@ export function Dialog({
   return (
     <RD.Root open={open} onOpenChange={onOpenChange}>
       <RD.Portal>
-        <RD.Overlay className="fixed inset-0 z-40 bg-navy-950/45 backdrop-blur-sm" />
+        <RD.Overlay className="fixed inset-0 z-50 bg-navy-950/45 backdrop-blur-sm" />
         <RD.Content
           className={cn(
             'fixed left-1/2 top-1/2 z-50 flex max-h-[92dvh] w-[calc(100vw-24px)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-xl bg-white shadow-pop focus:outline-none',

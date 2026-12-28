@@ -18,7 +18,7 @@ import { NoonService } from './noon.service';
 
 /**
  * Noon Reports (CDC §8, §11 « GET/POST /noon-reports ; POST /noon-reports/{id}/submit ») :
- * formulaire AMC en 7 sections, toujours rattaché à un navire et un voyage du périmètre.
+ * formulaire AMC en 7 sections, rattaché à un navire du périmètre ; le voyage est saisi librement.
  */
 @ApiTags('Noon Reports')
 @Controller('noon-reports')

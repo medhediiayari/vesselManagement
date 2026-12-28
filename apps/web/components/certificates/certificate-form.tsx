@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CalendarClock, FileText, Info, ShieldCheck, Users, X } from 'lucide-react';
+import { AlertTriangle, CalendarClock, FileText, Info, ListPlus, ShieldCheck, Users, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { ApiError, api, errorMessage, type StoredFileDto } from '@/lib/api';
@@ -14,6 +14,7 @@ import { Checkbox, Field, Input, Select, Textarea, TextField } from '@/component
 import { announceWorkflow, certKeys, conflictMessage, selfApproves, toDateInput } from './lib';
 import { MemberPicker, type PickOption } from './pickers';
 import { FolderSelect, useCertificateFolders } from './tree';
+import { TypeListDialog } from './type-list-dialog';
 import {
   EXPIRY_KIND_LABELS,
   SUBJECT_KIND_LABELS,
@@ -159,6 +160,8 @@ export function CertificateFormDialog({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<{ message: string; certificateId?: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [typeListOpen, setTypeListOpen] = useState(false);
+  const canManageTypes = can('certificates.types.manage');
   const ids = { subject: useId(), vessel: useId(), type: useId(), expiry: useId(), remarks: useId(), note: useId(), folder: useId() };
 
   // Ré-initialisation à chaque ouverture (nouvelle version de la demande, autre certificat…)
@@ -450,23 +453,30 @@ export function CertificateFormDialog({
                 error={errors.typeId}
                 hint={types.error ? errorMessage(types.error) : 'Types actifs applicables à ce titulaire.'}
               >
-                <Select id={ids.type} value={s.typeId} invalid={!!errors.typeId} onChange={(e) => set('typeId', e.target.value)} disabled={types.isLoading}>
-                  <option value="">{types.isLoading ? 'Chargement…' : 'Choisir un type…'}</option>
-                  {Object.entries(
-                    (types.data ?? []).reduce<Record<string, CertificateTypeDto[]>>((acc, t) => {
-                      (acc[t.category] ??= []).push(t);
-                      return acc;
-                    }, {}),
-                  ).map(([cat, list]) => (
-                    <optgroup key={cat} label={cat}>
-                      {list.map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name} ({t.code})
-                        </option>
-                      ))}
-                    </optgroup>
-                  ))}
-                </Select>
+                <div className="flex gap-2">
+                  <Select id={ids.type} className="min-w-0 flex-1" value={s.typeId} invalid={!!errors.typeId} onChange={(e) => set('typeId', e.target.value)} disabled={types.isLoading}>
+                    <option value="">{types.isLoading ? 'Chargement…' : 'Choisir un type…'}</option>
+                    {Object.entries(
+                      (types.data ?? []).reduce<Record<string, CertificateTypeDto[]>>((acc, t) => {
+                        (acc[t.category] ??= []).push(t);
+                        return acc;
+                      }, {}),
+                    ).map(([cat, list]) => (
+                      <optgroup key={cat} label={cat}>
+                        {list.map((t) => (
+                          <option key={t.id} value={t.id}>
+                            {t.name} ({t.code})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </Select>
+                  {canManageTypes && (
+                    <Button variant="secondary" className="shrink-0" onClick={() => setTypeListOpen(true)} aria-label="Gérer la liste : ajouter ou retirer un type ou une catégorie">
+                      <ListPlus className="h-4 w-4" aria-hidden /> Gérer
+                    </Button>
+                  )}
+                </div>
               </Field>
               {canFile && (folders.data?.length ?? 0) > 0 && (
                 <Field label="Dossier de l’arborescence" htmlFor={ids.folder} hint="Classement facultatif, sans effet sur les droits.">
@@ -662,6 +672,15 @@ export function CertificateFormDialog({
         </Section>
         <button type="submit" className="hidden" aria-hidden tabIndex={-1} />
       </form>
+      {/* Hors du <form> : les événements submit remontent à travers les portails React */}
+      {isCreate && canManageTypes && typeListOpen && (
+        <TypeListDialog
+          subjectKind={s.subjectKind}
+          onClose={() => setTypeListOpen(false)}
+          onAdded={(id) => set('typeId', id)}
+          onRemoved={(id) => setS((prev) => (prev.typeId === id ? { ...prev, typeId: '' } : prev))}
+        />
+      )}
     </Dialog>
   );
 }

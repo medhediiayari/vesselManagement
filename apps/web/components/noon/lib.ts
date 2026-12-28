@@ -16,11 +16,6 @@ export const REPORT_TYPE_LABELS: Record<string, string> = {
   DEPARTURE: 'Departure',
 };
 
-export const CONSUMPTION_BASIS_LABELS: Record<string, string> = {
-  SINCE_LAST_REPORT: 'Since last report — depuis le rapport précédent',
-  DAILY_24H: 'Daily (24 h) — valeurs journalières',
-};
-
 export const LOADING_CONDITION_LABELS: Record<string, string> = {
   LADEN: 'Laden (en charge)',
   BALLAST: 'Ballast (sur lest)',
@@ -83,11 +78,12 @@ export const NOON_SECTIONS: SectionDef[] = [
     key: 'general',
     index: 1,
     title: 'General Information',
-    subtitle: 'Type, date / heure UTC et locale, Master, référence',
+    subtitle: 'Type, date / heure UTC et locale, voyage, Master, référence',
     fields: [
       { key: 'reportType', label: 'Type de rapport', kind: 'enum', options: REPORT_TYPE_LABELS },
       { key: 'reportDateUtc', label: 'Date / heure du rapport (UTC)', kind: 'datetime' },
       { key: 'utcOffsetMinutes', label: 'Décalage horaire du bord', kind: 'offset' },
+      { key: 'voyageRef', label: 'Voyage', kind: 'text', max: 200, hint: 'Ex. Gabès – Varna' },
       { key: 'masterName', label: 'Master', kind: 'text', max: 200 },
       { key: 'reference', label: 'Référence', kind: 'text', max: 80 },
     ],
@@ -128,9 +124,8 @@ export const NOON_SECTIONS: SectionDef[] = [
     key: 'engineFuel',
     index: 4,
     title: 'Engine & Fuel',
-    subtitle: 'Base de consommation explicite, ME RPM, FO / DO / lube oil, heures de marche, ROB',
+    subtitle: 'ME RPM, FO / DO / lube oil, heures de marche, ROB',
     fields: [
-      { key: 'consumptionBasis', label: 'Base de consommation', kind: 'enum', options: CONSUMPTION_BASIS_LABELS, wide: true },
       { key: 'meRpm', label: 'RPM moteur principal (ME)', kind: 'decimal', unit: 'rpm' },
       { key: 'runningHours', label: 'Heures de marche (running hours)', kind: 'decimal', unit: 'h' },
       { key: 'foConsumptionMt', label: 'Consommation FO', kind: 'decimal', unit: 'MT' },
@@ -378,7 +373,7 @@ export function toApiValue(k: NoonField, raw: string): { value: ApiValue; error?
     case 'longtext':
       return { value: s === '' ? null : s };
     case 'enum':
-      if (k === 'reportType' || k === 'consumptionBasis') return s ? { value: s } : { value: null, error: `${def.label} requis` };
+      if (k === 'reportType') return s ? { value: s } : { value: null, error: `${def.label} requis` };
       return { value: s === '' ? null : s };
     case 'datetime':
       if (!s) return k === 'reportDateUtc' ? { value: null, error: 'Date du rapport requise' } : { value: null };
@@ -443,9 +438,6 @@ const blank = (v: ApiValue | undefined) => v === null || v === undefined || (typ
 
 export function consistencyIssues(api: Record<string, ApiValue>, now = new Date()): NoonIssue[] {
   const issues: NoonIssue[] = [];
-  if (api.consumptionBasis === 'DAILY_24H' && !blank(api.runningHours) && Number(api.runningHours) > 24) {
-    issues.push({ path: 'runningHours', message: 'Base « Daily (24 h) » : heures de marche ≤ 24' });
-  }
   const report = typeof api.reportDateUtc === 'string' ? new Date(api.reportDateUtc) : null;
   const eta = typeof api.etaNextPort === 'string' ? new Date(api.etaNextPort) : null;
   if (report && eta && eta < report) issues.push({ path: 'etaNextPort', message: 'ETA du prochain port antérieure à la date du rapport' });
@@ -461,10 +453,10 @@ export function missingForSubmission(api: Record<string, ApiValue>): NoonIssue[]
   need('reportType', 'Type de rapport requis');
   need('reportDateUtc', 'Date / heure UTC du rapport requise');
   need('utcOffsetMinutes', 'Décalage horaire local requis');
+  need('voyageRef', 'Voyage requis');
   need('masterName', 'Nom du Master requis');
   need('latitude', 'Latitude requise');
   need('longitude', 'Longitude requise');
-  need('consumptionBasis', 'Base de consommation requise (since last report / daily 24 h)');
   const speed = blank(api.speedKnots) ? null : Number(api.speedKnots);
   if (!speed && blank(api.remarks)) issues.push({ path: 'speedKnots', message: 'Vitesse requise, ou motif de son absence dans « Remarks »' });
   if (speed && speed > 0) need('courseDeg', 'Cap requis lorsque le navire fait route');

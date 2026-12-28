@@ -8,7 +8,7 @@ import { Providers } from './providers';
 
 export const metadata: Metadata = {
   title: { default: 'AMC — Plateforme maritime', template: '%s · AMC' },
-  description: 'Africa Marine Company — flotte, équipages, certificats, sûreté, achats, voyages et Noon Reports.',
+  description: 'Africa Marine Company — flotte, équipages, certificats, sûreté, achats et Noon Reports.',
   robots: { index: false, follow: false },
 };
 

@@ -139,37 +139,28 @@ export class VesselsService implements OnModuleInit {
 
   /**
    * Un navire désactivé/vendu reste dans les données historiques (jamais supprimé).
-   * Audit FLT-05 : SOLD / INACTIVE refusés tant qu'il reste de l'équipage à bord ou prévu,
-   * ou un voyage planifié / en cours (409 avec la liste).
+   * Audit FLT-05 : SOLD / INACTIVE refusés tant qu'il reste de l'équipage à bord ou prévu
+   * (409 avec la liste).
    */
   async setStatus(ctx: AuthContext, id: string, status: Vessel['status'], reason?: string) {
     const before = await this.getAccessible(ctx, id);
     if (status === 'SOLD' || status === 'INACTIVE') {
-      const [crew, voyages] = await Promise.all([
-        this.prisma.crewAssignment.findMany({
-          where: { vesselId: id, status: { in: ['ONBOARD', 'PLANNED'] } },
-          select: { id: true, status: true, rank: true, member: { select: { id: true, firstName: true, lastName: true } } },
-          orderBy: [{ status: 'asc' }, { createdAt: 'asc' }],
-          take: 100,
-        }),
-        this.prisma.voyage.findMany({
-          where: { vesselId: id, status: { in: ['PLANNED', 'ACTIVE'] } },
-          select: { id: true, reference: true, status: true },
-          orderBy: { createdAt: 'asc' },
-        }),
-      ]);
-      if (crew.length || voyages.length) {
+      const crew = await this.prisma.crewAssignment.findMany({
+        where: { vesselId: id, status: { in: ['ONBOARD', 'PLANNED'] } },
+        select: { id: true, status: true, rank: true, member: { select: { id: true, firstName: true, lastName: true } } },
+        orderBy: [{ status: 'asc' }, { createdAt: 'asc' }],
+        take: 100,
+      });
+      if (crew.length) {
         const parts: string[] = [];
         const onboard = crew.filter((c) => c.status === 'ONBOARD').length;
         const planned = crew.length - onboard;
         if (onboard) parts.push(`${onboard} marin(s) à bord`);
         if (planned) parts.push(`${planned} embarquement(s) prévu(s)`);
-        if (voyages.length) parts.push(`voyage(s) ${voyages.map((v) => v.reference).join(', ')}`);
         throw Errors.conflict(
-          `Statut « ${status === 'SOLD' ? 'Vendu' : 'Inactif'} » impossible : ${parts.join(', ')}. Débarquez ou annulez ces affectations et clôturez ou annulez ces voyages d'abord.`,
+          `Statut « ${status === 'SOLD' ? 'Vendu' : 'Inactif'} » impossible : ${parts.join(', ')}. Débarquez ou annulez ces affectations d'abord.`,
           {
             assignments: crew.map((c) => ({ id: c.id, status: c.status, rank: c.rank, memberId: c.member.id, memberName: `${c.member.lastName} ${c.member.firstName}` })),
-            voyages,
           },
         );
       }
@@ -286,23 +277,14 @@ export class VesselsService implements OnModuleInit {
       ]);
       sections.purchasing = { openPurchaseRequests: openPr, openOrders: openPo };
     }
-    if (can(ctx, 'voyages.view')) {
-      const active = await this.prisma.voyage.findFirst({
-        where: { vesselId: id, status: 'ACTIVE' },
-        select: { id: true, reference: true, charterer: true, eta: true, laycanFrom: true, laycanTo: true },
+    if (can(ctx, 'noon.view')) {
+      const last = await this.prisma.noonReport.findFirst({
+        where: { vesselId: id, status: { not: 'DRAFT' } },
+        orderBy: { reportDateUtc: 'desc' },
+        select: { id: true, reportDateUtc: true, status: true, voyageRef: true, latitude: true, longitude: true, nextPort: true, etaNextPort: true },
       });
-      const lastNoon = can(ctx, 'noon.view')
-        ? await this.prisma.noonReport.findFirst({
-            where: { vesselId: id, status: { not: 'DRAFT' } },
-            orderBy: { reportDateUtc: 'desc' },
-            select: { id: true, reportDateUtc: true, status: true, voyageId: true, latitude: true, longitude: true, nextPort: true, etaNextPort: true },
-          })
-        : null;
       // Position déclarée au dernier rapport soumis (décimaux transmis en chaîne)
-      sections.voyages = {
-        active,
-        lastNoonReport: lastNoon && { ...lastNoon, latitude: lastNoon.latitude?.toString() ?? null, longitude: lastNoon.longitude?.toString() ?? null },
-      };
+      sections.noon = { last: last && { ...last, latitude: last.latitude?.toString() ?? null, longitude: last.longitude?.toString() ?? null } };
     }
     return { vessel, sections };
   }

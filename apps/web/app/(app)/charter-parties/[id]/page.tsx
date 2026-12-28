@@ -20,7 +20,7 @@ import { CpFormDialog } from '@/components/voyages/cp-form';
 import { CpVersionDialog } from '@/components/voyages/cp-version-dialog';
 import { CP_CLAUSE_FIELDS, CP_CONTRACT_FIELDS, type AcknowledgementList, type CpDetail, type CpVersionRow } from '@/components/voyages/types';
 import { CP_FIELD_LABELS, CP_TYPE_LABELS, CP_VERSION_KIND_LABELS, cpKeys, fmtLaycan, notifyError } from '@/components/voyages/lib';
-import { CpStatusBadge, CpVersionStatusBadge, VoyageStatusBadge } from '@/components/voyages/status';
+import { CpStatusBadge, CpVersionStatusBadge } from '@/components/voyages/status';
 import { CreatedBy, createdBySentence } from '@/components/amc/created-by';
 
 function clauseValue(field: string, v: string | null | undefined): string {
@@ -105,7 +105,7 @@ function CharterPartyDetail() {
 
   const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: cpKeys.detail(id) }), qc.invalidateQueries({ queryKey: cpKeys.list })]);
 
-  // ?action=version (depuis le workspace voyage) : ouvre directement le dépôt d'une version
+  // ?action=version : ouvre directement le dépôt d'une version
   useEffect(() => {
     if (sp.get('action') === 'version' && q.data?.permissions.manage && q.data.status !== 'CANCELLED') {
       setVersionOpen(true);
@@ -355,22 +355,6 @@ function CharterPartyDetail() {
               <Acknowledgements cpId={id} version={cp.opposableVersion} />
             </Panel>
           )}
-          <Panel title="Voyages rattachés">
-            {cp.voyages.length === 0 ? (
-              <p className="text-sm text-ink-muted">Aucun voyage rattaché (le rattachement se fait depuis le workspace du voyage).</p>
-            ) : (
-              <ul className="space-y-2">
-                {cp.voyages.map((v) => (
-                  <li key={v.id} className="flex items-center justify-between gap-2">
-                    <Link href={`/voyages/${v.id}?tab=cp`} className="font-medium tabular text-action hover:underline">
-                      {v.reference}
-                    </Link>
-                    <VoyageStatusBadge status={v.status} />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
           <Panel title="Règles">
             <ul className="list-disc space-y-1 pl-5 text-sm text-ink-muted">
               <li>Chaque version officielle est approuvée par un autre utilisateur habilité (auto-approbation interdite).</li>

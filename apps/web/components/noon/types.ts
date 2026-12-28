@@ -2,7 +2,6 @@ import type { StoredFileDto } from '@/lib/api';
 
 export type NoonStatus = 'DRAFT' | 'SUBMITTED' | 'ACKNOWLEDGED' | 'CORRECTION_REQUESTED' | 'CORRECTED' | 'ARCHIVED';
 export type NoonReportType = 'NOON' | 'MIDNIGHT' | 'ARRIVAL' | 'DEPARTURE';
-export type ConsumptionBasis = 'SINCE_LAST_REPORT' | 'DAILY_24H';
 export type LoadingCondition = 'LADEN' | 'BALLAST' | 'PART_LADEN' | 'LOADING' | 'DISCHARGING';
 
 /** Valeurs des 7 sections telles que renvoyées par l'API (décimaux en chaîne, dates ISO UTC). */
@@ -10,6 +9,8 @@ export interface NoonValuesDto {
   reportType: NoonReportType;
   reportDateUtc: string;
   utcOffsetMinutes: number;
+  /** Voyage saisi librement par le bord */
+  voyageRef: string | null;
   reference: string | null;
   masterName: string | null;
   latitude: string | null;
@@ -28,7 +29,6 @@ export interface NoonValuesDto {
   distanceRemainingNm: string | null;
   nextPort: string | null;
   etaNextPort: string | null;
-  consumptionBasis: ConsumptionBasis;
   meRpm: string | null;
   foConsumptionMt: string | null;
   doConsumptionMt: string | null;
@@ -77,7 +77,6 @@ export interface NoonAttachment {
 export interface NoonReportDetail extends NoonValuesDto {
   id: string;
   vesselId: string;
-  voyageId: string;
   status: NoonStatus;
   currentRevisionNo: number;
   submittedById: string | null;
@@ -91,7 +90,6 @@ export interface NoonReportDetail extends NoonValuesDto {
   updatedAt: string;
   reportDateLocal: string;
   vessel: { id: string; code: string; name: string; imoNumber: string | null; timezone: string | null };
-  voyage: { id: string; reference: string; status: string };
   revisions: NoonRevisionRef[];
   attachments: NoonAttachment[];
   createdBy: string | null;
@@ -100,8 +98,6 @@ export interface NoonReportDetail extends NoonValuesDto {
   submissionCheck: NoonIssue[];
   /** Avertissements non bloquants (vraisemblance distance / ROB) */
   submissionWarnings?: NoonIssue[];
-  /** Voyage planifié ou en cours : faux = brouillon figé */
-  voyageOpen?: boolean;
   allowedTransitions: NoonStatus[];
   permissions: { edit: boolean; submit: boolean; acknowledge: boolean; requestCorrection: boolean; correct: boolean; export: boolean; discard?: boolean };
 }
@@ -109,7 +105,7 @@ export interface NoonReportDetail extends NoonValuesDto {
 export interface NoonListItem {
   id: string;
   vesselId: string;
-  voyageId: string;
+  voyageRef: string | null;
   reportType: NoonReportType;
   reportDateUtc: string;
   utcOffsetMinutes: number;
@@ -133,7 +129,6 @@ export interface NoonListItem {
   /** Brouillon : nombre de points bloquant la soumission (null hors brouillon) */
   pendingIssues?: number | null;
   vessel: { id: string; code: string; name: string };
-  voyage: { id: string; reference: string; status: string };
 }
 
 export interface NoonChange {

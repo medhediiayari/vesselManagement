@@ -80,14 +80,6 @@ export class SearchService {
         take: LIMIT,
       });
     }
-    if (can(ctx, 'voyages.view')) {
-      tasks.voyages = this.prisma.voyage.findMany({
-        where: { ...vw, OR: [{ reference: contains }, { charterer: contains }, { description: contains }, { ports: { some: { portName: contains } } }] },
-        select: { id: true, reference: true, status: true, charterer: true, vessel: { select: { code: true, name: true } } },
-        orderBy: { createdAt: 'desc' },
-        take: LIMIT,
-      });
-    }
     if (can(ctx, 'suppliers.view')) {
       tasks.suppliers = this.prisma.supplier.findMany({
         where: { OR: [{ name: contains }, { code: contains }] },

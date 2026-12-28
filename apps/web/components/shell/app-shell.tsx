@@ -132,7 +132,7 @@ function GlobalSearch({ onNavigate }: { onNavigate?: () => void }) {
         className="input border-transparent bg-canvas pl-9"
         type="search"
         minLength={2}
-        placeholder="Rechercher navire, marin, PR, BC, voyage…"
+        placeholder="Rechercher navire, marin, PR, BC…"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         aria-label="Recherche globale"

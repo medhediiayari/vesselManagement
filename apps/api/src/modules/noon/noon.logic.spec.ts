@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import {
+import { expectedDailyReports,
   NOON_FIELDS,
   NOON_NUMERIC_RULES,
   NOON_SECTIONS,
@@ -14,7 +14,6 @@ import {
   localTimeLabel,
   missingForSubmission,
   noonPlausibilityWarnings,
-  reportDateBeforeVoyage,
   sameReportSlot,
   validateForSubmission,
   validateNoonConsistency,
@@ -34,7 +33,7 @@ function validReport(over: NoonValues = {}): NoonValues {
     longitude: '10.5',
     courseDeg: '45.5',
     speedKnots: '11.20',
-    consumptionBasis: 'SINCE_LAST_REPORT',
+    voyageRef: 'Gabès → Varna',
     foConsumptionMt: '12.5',
     doConsumptionMt: '0',
     runningHours: '24',
@@ -124,9 +123,9 @@ describe('Cohérence et champs minimaux à la soumission', () => {
     expect(validateForSubmission(validReport(), NOW)).toEqual([]);
   });
 
-  it('exige position, Master et base de consommation', () => {
-    const issues = missingForSubmission(validReport({ latitude: null, longitude: '', masterName: undefined, consumptionBasis: null }));
-    expect(paths(issues)).toEqual(expect.arrayContaining(['latitude', 'longitude', 'masterName', 'consumptionBasis']));
+  it('exige position, Master et voyage', () => {
+    const issues = missingForSubmission(validReport({ latitude: null, longitude: '', masterName: undefined, voyageRef: ' ' }));
+    expect(paths(issues)).toEqual(expect.arrayContaining(['latitude', 'longitude', 'masterName', 'voyageRef']));
   });
 
   it('vitesse requise, sauf motif dans Remarks', () => {
@@ -149,11 +148,6 @@ describe('Cohérence et champs minimaux à la soumission', () => {
 
   it('DEPARTURE : prochain port et ETA requis', () => {
     expect(paths(missingForSubmission(validReport({ reportType: 'DEPARTURE' })))).toEqual(['nextPort', 'etaNextPort']);
-  });
-
-  it('base DAILY_24H : jamais plus de 24 h de marche (pas de cumul aveugle)', () => {
-    expect(paths(validateNoonConsistency(validReport({ consumptionBasis: 'DAILY_24H', runningHours: '30' }), NOW))).toEqual(['runningHours']);
-    expect(validateNoonConsistency(validReport({ consumptionBasis: 'SINCE_LAST_REPORT', runningHours: '30' }), NOW)).toEqual([]);
   });
 
   it('ETA postérieure au rapport, date non future', () => {
@@ -183,7 +177,7 @@ describe('Snapshot figé et diff de révisions (audit old/new)', () => {
     expect(Object.keys(s.sections)).toHaveLength(7);
     expect(s.sections.positionWeather.latitude).toBe('35.123456');
     expect(s.sections.general.reportDateUtc).toBe('2026-04-23T11:00:00.000Z');
-    expect(s.sections.engineFuel.consumptionBasis).toBe('SINCE_LAST_REPORT');
+    expect(s.sections.general.voyageRef).toBe('Gabès → Varna');
     expect(s.reportDateLocal).toBe('2026-04-23 12:00 (UTC+01:00)');
     expect(flattenSnapshot(s).speedKnots).toBe('11.20');
   });
@@ -194,6 +188,12 @@ describe('Snapshot figé et diff de révisions (audit old/new)', () => {
     const diff = diffNoonSnapshots(a, b);
     expect(diff.map((c) => c.field)).toEqual(['latitude', 'remarks']);
     expect(diff[0]).toMatchObject({ section: 'positionWeather', before: '35.123456', after: '35.2' });
+  });
+
+  it('révision antérieure à la saisie libre : voyage repris de l’en-tête, sans fausse différence', () => {
+    const old = buildNoonSnapshot(validReport(), { ...meta(1), voyage: { id: 'v1', reference: 'Gabès → Varna' } });
+    delete old.sections.general.voyageRef;
+    expect(diffNoonSnapshots(old, buildNoonSnapshot(validReport(), meta(2)))).toEqual([]);
   });
 
   it('aucune différence entre deux snapshots identiques', () => {
@@ -218,14 +218,25 @@ describe('Un rapport quotidien par jour local (audit FLT-07)', () => {
   });
 });
 
-describe('Date du rapport et vraisemblance (audit FLT-11)', () => {
-  const voyage = { createdAt: new Date('2026-04-01T00:00:00Z'), etd: new Date('2026-04-20T08:00:00Z'), atd: null, laycanFrom: null };
-  it('refuse un rapport antérieur au voyage', () => {
-    expect(reportDateBeforeVoyage(new Date('2019-02-10T12:00:00Z'), voyage)?.path).toBe('reportDateUtc');
-    expect(reportDateBeforeVoyage(new Date('2026-03-31T12:00:00Z'), voyage)).toBeNull();
-    expect(reportDateBeforeVoyage(new Date('2026-04-22T12:00:00Z'), voyage)).toBeNull();
+describe('Rapports quotidiens attendus (12 h 00 et 00 h 00, heure du bord)', () => {
+  const at = (iso: string, tz: string | null = 'Africa/Tunis') => expectedDailyReports(new Date(iso), tz).map((e) => `${e.reportType} ${e.localDate}`);
+
+  it('Noon du jour attendu 2 h après midi local, celui de la veille avant', () => {
+    expect(at('2026-12-28T12:59:00Z')).toEqual(['NOON 2026-12-27', 'MIDNIGHT 2026-12-28']);
+    expect(at('2026-12-28T13:00:00Z')).toEqual(['NOON 2026-12-28', 'MIDNIGHT 2026-12-28']);
   });
 
+  it('Midnight du jour attendu à partir de 2 h locales', () => {
+    expect(at('2026-12-28T00:59:00Z')).toEqual(['NOON 2026-12-27', 'MIDNIGHT 2026-12-27']);
+    expect(at('2026-12-28T01:00:00Z')).toEqual(['NOON 2026-12-27', 'MIDNIGHT 2026-12-28']);
+  });
+
+  it('fuseau absent ou invalide : UTC', () => {
+    expect(at('2026-12-28T14:00:00Z', null)).toEqual(at('2026-12-28T14:00:00Z', 'Pas/UnFuseau'));
+  });
+});
+
+describe('Vraisemblance (audit FLT-11)', () => {
   it('distance invraisemblable pour la vitesse : avertissement', () => {
     const prev = { reportDateUtc: new Date('2026-04-22T12:00:00Z'), foRobMt: '500', doRobMt: '80' };
     const values: NoonValues = { reportDateUtc: new Date('2026-04-23T12:00:00Z'), speedKnots: '12', distanceSinceLastNm: '5000', foRobMt: '480', doRobMt: '79' };

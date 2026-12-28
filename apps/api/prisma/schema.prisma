@@ -2808,8 +2808,11 @@ enum LoadingCondition {
 model NoonReport {
   id                  String            @id @default(uuid()) @db.Uuid
   vesselId            String            @map("vessel_id") @db.Uuid
-  voyageId            String            @map("voyage_id") @db.Uuid
+  /// Rapports antérieurs à la saisie libre du voyage (0053) ; null ensuite
+  voyageId            String?           @map("voyage_id") @db.Uuid
   // 1. General Information
+  /// Voyage saisi librement par le bord
+  voyageRef           String?           @map("voyage_ref") @db.VarChar(200)
   reportType          NoonReportType    @default(NOON) @map("report_type")
   reportDateUtc       DateTime          @map("report_date_utc") @db.Timestamptz(3)
   /// Décalage local -> UTC en minutes (ex. +60) pour l'affichage de l'heure locale
@@ -2835,7 +2838,8 @@ model NoonReport {
   nextPort            String?           @map("next_port") @db.VarChar(120)
   etaNextPort         DateTime?         @map("eta_next_port") @db.Timestamptz(3)
   // 4. Engine & Fuel
-  consumptionBasis    ConsumptionBasis  @default(SINCE_LAST_REPORT) @map("consumption_basis")
+  /// N'est plus demandée (0053) : conservée pour les rapports antérieurs
+  consumptionBasis    ConsumptionBasis? @map("consumption_basis")
   meRpm               Decimal?          @map("me_rpm") @db.Decimal(6, 1)
   foConsumptionMt     Decimal?          @map("fo_consumption_mt") @db.Decimal(10, 3)
   doConsumptionMt     Decimal?          @map("do_consumption_mt") @db.Decimal(10, 3)
@@ -2871,11 +2875,11 @@ model NoonReport {
   updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   vessel      Vessel                @relation(fields: [vesselId], references: [id])
-  voyage      Voyage                @relation(fields: [voyageId], references: [id])
+  voyage      Voyage?               @relation(fields: [voyageId], references: [id], onDelete: Restrict)
   revisions   NoonReportRevision[]
   attachments NoonReportAttachment[]
 
-  @@unique([voyageId, reportType, reportDateUtc])
+  @@unique([vesselId, reportType, reportDateUtc])
   @@index([vesselId, reportDateUtc(sort: Desc)])
   @@map("noon_reports")
 }

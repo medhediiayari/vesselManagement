@@ -1,4 +1,4 @@
-import { ConsumptionBasis, LoadingCondition, NoonReportType, NoonStatus } from '@prisma/client';
+import { LoadingCondition, NoonReportType, NoonStatus } from '@prisma/client';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
 import { PaginationSchema, dateOnly } from '../../common/pagination';
@@ -46,6 +46,7 @@ const NoonSectionsSchema = z.object({
   reportType: z.nativeEnum(NoonReportType),
   reportDateUtc: isoDateTime,
   utcOffsetMinutes: utcOffset,
+  voyageRef: optionalText(200),
   reference: optionalText(80),
   masterName: optionalText(200),
   // 2. Position & Weather
@@ -66,8 +67,7 @@ const NoonSectionsSchema = z.object({
   distanceRemainingNm: noonDecimal('distanceRemainingNm'),
   nextPort: optionalText(120),
   etaNextPort: isoDateTime.nullable().optional(),
-  // 4. Engine & Fuel — base explicite : jamais de cumul aveugle (CDC §8.3)
-  consumptionBasis: z.nativeEnum(ConsumptionBasis),
+  // 4. Engine & Fuel
   meRpm: noonDecimal('meRpm'),
   foConsumptionMt: noonDecimal('foConsumptionMt'),
   doConsumptionMt: noonDecimal('doConsumptionMt'),
@@ -91,13 +91,12 @@ const NoonSectionsSchema = z.object({
   additionalNotes: optionalText(10_000),
 });
 
-/** Création d'un brouillon : navire + voyage, type, date UTC, décalage local et base de consommation explicites. */
+/** Création d'un brouillon : navire, voyage (texte libre), type, date UTC et décalage local. */
 export const CreateNoonReportSchema = NoonSectionsSchema.partial()
-  .required({ reportType: true, reportDateUtc: true, utcOffsetMinutes: true, consumptionBasis: true })
+  .required({ reportType: true, reportDateUtc: true, utcOffsetMinutes: true })
   .extend({
-    voyageId: z.string().uuid(),
-    /** Facultatif : contrôlé contre le navire du voyage */
-    vesselId: z.string().uuid().optional(),
+    vesselId: z.string().uuid(),
+    voyageRef: z.string().trim().min(1, 'Voyage requis').max(200),
   });
 export class CreateNoonReportDto extends createZodDto(CreateNoonReportSchema) {}
 
@@ -139,7 +138,8 @@ export class AddNoonAttachmentDto extends createZodDto(z.object({ fileId: z.stri
 
 export const ListNoonReportsSchema = PaginationSchema.extend({
   vesselId: z.string().uuid().optional(),
-  voyageId: z.string().uuid().optional(),
+  /** Recherche dans le voyage saisi */
+  voyage: z.string().trim().max(200).optional(),
   status: z.nativeEnum(NoonStatus).optional(),
   reportType: z.nativeEnum(NoonReportType).optional(),
   /** Bornes sur la date UTC du rapport (AAAA-MM-JJ, incluses) */

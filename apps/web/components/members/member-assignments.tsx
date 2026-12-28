@@ -93,9 +93,6 @@ export function MemberAssignments({ member, readOnly }: { member: MemberDetail; 
             <th scope="col" className="hidden lg:table-cell">
               Ports
             </th>
-            <th scope="col" className="hidden lg:table-cell">
-              Voyage
-            </th>
             <th scope="col" className="hidden md:table-cell">
               Planifié par
             </th>
@@ -139,15 +136,6 @@ export function MemberAssignments({ member, readOnly }: { member: MemberDetail; 
                   {days ?? (missingSignOff(a) ? <span className="text-xs text-ink-soft">débarquement manquant</span> : '—')}
                 </td>
                 <td className="hidden text-xs lg:table-cell">{[a.joinPort, a.signOffPort].filter(Boolean).join(' → ') || '—'}</td>
-                <td className="hidden lg:table-cell">
-                  {a.voyage ? (
-                    <Link href={`/voyages/${a.voyage.id}`} className="text-action hover:underline">
-                      {a.voyage.reference}
-                    </Link>
-                  ) : (
-                    '—'
-                  )}
-                </td>
                 <td className="hidden md:table-cell">
                   {a.createdBy ? <CreatedBy by={a.createdBy} at={a.createdAt} verb="Planifié" compact /> : <span className="text-ink-soft">—</span>}
                 </td>

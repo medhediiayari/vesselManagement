@@ -8,6 +8,7 @@ import { canAccessVersion } from '../cso/cso-acl.logic';
 import { CsoAccessService } from '../cso/cso-access.service';
 import { SettingsService } from '../settings/settings.service';
 import { poOwnFilter, prOwnFilter } from '../purchasing/purchasing-core.service';
+import { expectedDailyReports, localDayKey } from '../noon/noon.logic';
 import { cpScopeWhere } from '../voyages/voyages.common';
 
 const DAY = 86_400_000;
@@ -53,10 +54,36 @@ export class DashboardService {
     if (can(ctx, 'certificates.view')) result.certificates = await this.certificates(ctx, vesselIn, today);
     result.approvals = await this.approvals(ctx, vesselIn);
     if (can(ctx, 'pr.view') || can(ctx, 'bc.view')) result.purchasing = await this.purchasing(ctx, vesselIn, today);
-    if (can(ctx, 'voyages.view')) result.voyages = await this.voyages(ctx, vesselIn, today);
     if (can(ctx, 'cso.view')) result.cso = await this.cso(ctx, vesselIn, today);
+    if (can(ctx, 'noon.view')) result.noon = await this.noon(vesselIn);
     result.myTasks = await this.myTasks(ctx, vesselIn);
     return result;
+  }
+
+  /** Noon et Midnight attendus chaque jour pour chaque navire actif : derniers rapports non soumis. */
+  private async noon(vesselIn: { in: string[] } | undefined) {
+    const now = new Date();
+    const vessels = await this.prisma.vessel.findMany({
+      where: { status: 'ACTIVE', ...(vesselIn ? { id: vesselIn } : {}) },
+      orderBy: { name: 'asc' },
+      select: { id: true, name: true, timezone: true },
+    });
+    const received = await this.prisma.noonReport.findMany({
+      where: {
+        vesselId: { in: vessels.map((v) => v.id) },
+        reportType: { in: ['NOON', 'MIDNIGHT'] },
+        currentRevisionNo: { gt: 0 },
+        reportDateUtc: { gte: new Date(now.getTime() - 4 * DAY) },
+      },
+      select: { vesselId: true, reportType: true, reportDateUtc: true, utcOffsetMinutes: true },
+    });
+    const done = new Set(received.map((r) => `${r.vesselId}|${r.reportType}|${localDayKey(r.reportDateUtc, r.utcOffsetMinutes)}`));
+    const missing = vessels.flatMap((v) =>
+      expectedDailyReports(now, v.timezone)
+        .filter((e) => !done.has(`${v.id}|${e.reportType}|${e.localDate}`))
+        .map((e) => ({ vesselId: v.id, vesselName: v.name, ...e })),
+    );
+    return { missing };
   }
 
   private certificateWhere(ctx: AuthContext, vesselIn: { in: string[] } | undefined): Prisma.CertificateWhereInput {
@@ -235,56 +262,6 @@ export class DashboardService {
     };
   }
 
-  private async voyages(ctx: AuthContext, vesselIn: { in: string[] } | undefined, today: Date) {
-    const scopeVessel = vesselIn ?? (ctx.vesselScope.mode === 'ALL_FLEET' ? undefined : { in: ctx.vesselScope.vesselIds });
-    const vw = scopeVessel ? { vesselId: scopeVessel } : {};
-    const active = await this.prisma.voyage.findMany({
-      where: { status: 'ACTIVE', ...vw },
-      select: {
-        id: true,
-        reference: true,
-        charterer: true,
-        eta: true,
-        laycanFrom: true,
-        laycanTo: true,
-        vessel: { select: { id: true, code: true, name: true } },
-        ports: { orderBy: { sequence: 'asc' }, select: { portName: true, eta: true, ata: true, atd: true } },
-        noonReports: can(ctx, 'noon.view')
-          ? { where: { status: { not: 'DRAFT' } }, orderBy: { reportDateUtc: 'desc' }, take: 1, select: { reportDateUtc: true } }
-          : false,
-      },
-      orderBy: { eta: 'asc' },
-      take: 20,
-    });
-    const threshold = Date.now() - 30 * 3_600_000;
-    const items = active.map((v) => {
-      const last = (v.noonReports as { reportDateUtc: Date }[] | undefined)?.[0]?.reportDateUtc ?? null;
-      // Itinéraire déclaré : escale en cours = arrivée constatée (ATA) sans départ (ATD)
-      const alongside = v.ports.find((p) => p.ata && !p.atd) ?? null;
-      const next = v.ports.find((p) => !p.ata) ?? null;
-      return {
-        id: v.id,
-        reference: v.reference,
-        charterer: v.charterer,
-        eta: v.eta,
-        laycanFrom: v.laycanFrom,
-        laycanTo: v.laycanTo,
-        vessel: v.vessel,
-        departurePort: v.ports[0]?.portName ?? null,
-        arrivalPort: v.ports.length > 1 ? v.ports[v.ports.length - 1].portName : null,
-        alongsidePort: alongside?.portName ?? null,
-        nextPort: next ? { name: next.portName, eta: next.eta } : null,
-        lastNoonReportAt: last,
-        noonReportMissing: can(ctx, 'noon.view') ? !last || last.getTime() < threshold : null,
-      };
-    });
-    const [planned, completedLast90Days] = await Promise.all([
-      this.prisma.voyage.count({ where: { status: 'PLANNED', ...vw } }),
-      this.prisma.voyage.count({ where: { status: 'COMPLETED', closedAt: { gte: new Date(today.getTime() - 90 * DAY) }, ...vw } }),
-    ]);
-    return { active: items, planned, completedLast90Days, noonReportsMissing: items.filter((i) => i.noonReportMissing).length };
-  }
-
   /**
    * Bibliothèque CSO : uniquement les documents que l'utilisateur peut voir (scope navire + ACL + règles
    * de visibilité des brouillons). Une version en attente n'est comptée que si ses métadonnées lui sont accessibles.
@@ -344,15 +321,12 @@ export class DashboardService {
   }
 
   private async myTasks(ctx: AuthContext, vesselIn: { in: string[] } | undefined) {
-    const [renewals, voyageTasks, myRequestsReturned] = await Promise.all([
+    const [renewals, myRequestsReturned] = await Promise.all([
       can(ctx, 'certificates.view')
         ? this.prisma.certificateRenewalTask.count({ where: { ownerId: ctx.userId, status: { not: 'COMPLETED' }, certificate: this.certificateWhere(ctx, vesselIn) } })
         : Promise.resolve(0),
-      can(ctx, 'voyages.view')
-        ? this.prisma.voyageTask.count({ where: { assigneeId: ctx.userId, status: 'OPEN' } })
-        : Promise.resolve(0),
       this.prisma.certificateApprovalRequest.count({ where: { requestedById: ctx.userId, status: 'RETURNED' } }),
     ]);
-    return { certificateRenewals: renewals, voyageTasks, returnedCertificateRequests: myRequestsReturned };
+    return { certificateRenewals: renewals, returnedCertificateRequests: myRequestsReturned };
   }
 }

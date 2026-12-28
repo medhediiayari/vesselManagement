@@ -27,7 +27,7 @@ export function OpsActions({ report }: { report: NoonReportDetail }) {
   const [archiveOpen, setArchiveOpen] = useState(false);
 
   const refresh = async () => {
-    await Promise.all([qc.invalidateQueries({ queryKey: noonKeys.detail(report.id) }), qc.invalidateQueries({ queryKey: noonKeys.list }), qc.invalidateQueries({ queryKey: ['voyage', report.voyageId] })]);
+    await Promise.all([qc.invalidateQueries({ queryKey: noonKeys.detail(report.id) }), qc.invalidateQueries({ queryKey: noonKeys.list })]);
   };
   const canArchive = can('noon.approve') && report.allowedTransitions.includes('ARCHIVED');
 

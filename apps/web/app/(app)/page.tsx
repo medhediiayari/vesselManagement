@@ -1,14 +1,14 @@
 'use client';
 
 import { useIsFetching, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowRight, FileCheck2, Navigation, RefreshCw, ShieldCheck, Ship, ShoppingCart, UsersRound } from 'lucide-react';
+import { ArrowRight, FileCheck2, RefreshCw, ShieldCheck, Ship, ShoppingCart, UsersRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { api } from '@/lib/api';
 import { cn, fmtDate } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { ActionQueue, AdminActionQueue, buildActions, buildAdminActions, isReadOnlyProfile, sortActions } from '@/components/dashboard/action-queue';
-import { ExpiringCertificates, OngoingVoyages, RecentCsoDocuments, RecentPurchaseRequests } from '@/components/dashboard/activity-tables';
+import { ExpiringCertificates, RecentCsoDocuments, RecentPurchaseRequests } from '@/components/dashboard/activity-tables';
 import { AdminConsole } from '@/components/dashboard/admin-console';
 import { useAdminOverview } from '@/components/dashboard/admin-overview';
 import { DashboardCard } from '@/components/dashboard/dashboard-card';
@@ -188,18 +188,6 @@ export default function DashboardPage() {
         href: '/purchasing/requests',
       });
     }
-    if (d.voyages) {
-      const late = d.voyages.noonReportsMissing;
-      kpis.push({
-        key: 'voyages',
-        icon: Navigation,
-        value: d.voyages.active.length,
-        label: 'Voyages en cours',
-        sub: late ? `${plural(late, 'Noon Report', 'Noon Reports')} en retard` : plural(d.voyages.planned, 'voyage planifié', 'voyages planifiés'),
-        tone: late ? 'warn' : undefined,
-        href: '/voyages',
-      });
-    }
     if (cso) {
       kpis.push({
         key: 'cso',
@@ -213,10 +201,10 @@ export default function DashboardPage() {
     }
   }
 
-  const donutCount = [cv, showPr, d?.voyages, cso].filter(Boolean).length;
+  const donutCount = [cv, showPr, cso].filter(Boolean).length;
   const recentCount = [showPr, d?.certificates, cso].filter(Boolean).length;
-  // Le tableau de flotte n'a de contenu qu'avec les synthèses voyages ou certificats
-  const showFleet = can('vessels.view') && boardVessels.length > 0 && (can('voyages.view') || can('certificates.view'));
+  // Le tableau de flotte n'a de contenu qu'avec les Noon Reports ou les certificats
+  const showFleet = can('vessels.view') && boardVessels.length > 0 && (can('noon.view') || can('certificates.view'));
   const generatedAt = d ? new Date(d.generatedAt) : null;
   const actionLabel = readOnly ? plural(openActions, 'point de vigilance', 'points de vigilance') : plural(openActions, 'rubrique à traiter', 'rubriques à traiter');
 
@@ -348,27 +336,6 @@ export default function DashboardPage() {
                   }
                 />
               )}
-              {d.voyages && (
-                <DonutCard
-                  title="Voyages"
-                  href="/voyages"
-                  linkLabel="Voir tous les voyages"
-                  centerLabel="voyages"
-                  segments={[
-                    { key: 'planned', label: 'Planifiés', value: d.voyages.planned, color: STAGE[0], href: '/voyages?status=PLANNED' },
-                    { key: 'active', label: 'En cours', value: d.voyages.active.length, color: STAGE[2], href: '/voyages?status=ACTIVE' },
-                    { key: 'completed', label: 'Terminés (90 j)', value: d.voyages.completedLast90Days, color: STAGE[3], href: '/voyages?status=COMPLETED' },
-                  ]}
-                  emptyLabel="Aucun voyage planifié, en cours ou terminé récemment."
-                  footnote={
-                    d.voyages.noonReportsMissing > 0 ? (
-                      <span className="font-medium text-warn">{plural(d.voyages.noonReportsMissing, 'voyage', 'voyages')} sans Noon Report depuis plus de 30 h</span>
-                    ) : (
-                      'Noon Reports à jour sur les voyages en cours'
-                    )
-                  }
-                />
-              )}
               {cso && (
                 <DonutCard
                   title="Documents CSO"
@@ -412,34 +379,19 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {(showFleet || d.voyages) && (
-            // Côte à côte seulement quand le tableau de flotte tient sans défilement
-            <div className={cn('grid gap-5', showFleet && d.voyages && 'min-[1700px]:grid-cols-[minmax(0,7fr)_minmax(0,6fr)]')}>
-              {showFleet && (
-                <DashboardCard
-                  title="Aperçu de la flotte"
-                  meta={
-                    boardVessels.length > FLEET_ROWS
-                      ? `${FLEET_ROWS} navires affichés sur ${boardVessels.length} — navires en service en premier`
-                      : 'Situation, dernière position déclarée et certificats'
-                  }
-                  href="/vessels"
-                  linkLabel="Voir tous les navires"
-                >
-                  <FleetOverview vessels={boardVessels.slice(0, FLEET_ROWS)} results={workspaces.slice(0, FLEET_ROWS)} activeVoyages={d.voyages?.active ?? []} />
-                </DashboardCard>
-              )}
-              {d.voyages && (
-                <DashboardCard
-                  title="Voyages en cours"
-                  meta="Itinéraire déclaré et situation à l’escale"
-                  href="/voyages?status=ACTIVE"
-                  linkLabel="Voir tous les voyages en cours"
-                >
-                  <OngoingVoyages voyages={d.voyages.active} />
-                </DashboardCard>
-              )}
-            </div>
+          {showFleet && (
+            <DashboardCard
+              title="Aperçu de la flotte"
+              meta={
+                boardVessels.length > FLEET_ROWS
+                  ? `${FLEET_ROWS} navires affichés sur ${boardVessels.length} — navires en service en premier`
+                  : 'Voyage déclaré, dernière position déclarée et certificats'
+              }
+              href="/vessels"
+              linkLabel="Voir tous les navires"
+            >
+              <FleetOverview vessels={boardVessels.slice(0, FLEET_ROWS)} results={workspaces.slice(0, FLEET_ROWS)} />
+            </DashboardCard>
           )}
 
           {recentCount > 0 && (

@@ -45,8 +45,17 @@ export function buildActions(d: DashboardData, vq: string): ActionItem[] {
     push({ key: 'cert-doc', priority: 'action', count: c.documentMissing, label: 'Justificatifs manquants', detail: 'Révision courante sans document officiel déposé', href: `/certificates?documentMissing=true${vq}` });
     push({ key: 'cert-unknown', priority: 'follow', count: c.expiryUnknown, label: 'Échéances inconnues', detail: 'Date à compléter — aucune alerte d’expiration possible', href: `/certificates?validity=EXPIRY_UNKNOWN${vq}` });
   }
-  if (d.voyages) {
-    push({ key: 'noon', priority: 'critical', count: d.voyages.noonReportsMissing, label: 'Noon Reports non reçus', detail: 'Voyage actif sans rapport soumis depuis plus de 30 h', href: '/noon-reports' });
+  if (d.noon) {
+    const m = d.noon.missing;
+    const shown = m.slice(0, 3).map((x) => `${x.vesselName} : ${x.reportType === 'NOON' ? 'Noon (12 h)' : 'Midnight (0 h)'} du ${x.localDate.split('-').reverse().join('/')}`);
+    push({
+      key: 'noon',
+      priority: 'critical',
+      count: m.length,
+      label: 'Noon Reports non reçus',
+      detail: shown.join(' · ') + (m.length > 3 ? ` · et ${m.length - 3} autre(s)` : ''),
+      href: '/noon-reports',
+    });
   }
   if (p) {
     push({ key: 'pr-overdue', priority: 'critical', count: p.overduePurchaseRequests, label: 'PR dont la date de besoin est dépassée', detail: 'Besoin bord non couvert à date', href: '/purchasing/requests?overdue=true' });
@@ -60,7 +69,6 @@ export function buildActions(d: DashboardData, vq: string): ActionItem[] {
   push(a.charterParties !== undefined && { key: 'ap-cp', priority: 'action', count: a.charterParties, label: 'Versions de Charter Party à valider', detail: 'Révision contractuelle en attente', href: '/charter-parties?pending=true' });
   push({ key: 'my-returned', priority: 'action', count: d.myTasks.returnedCertificateRequests, label: 'Vos demandes retournées pour correction', detail: 'Certificats à corriger puis resoumettre', href: '/certificates?mine=returned' });
   push({ key: 'my-renewals', priority: 'follow', count: d.myTasks.certificateRenewals, label: 'Renouvellements qui vous sont assignés', detail: 'Suivi interne du renouvellement', href: `/certificates?mine=renewal${vq}` });
-  push({ key: 'my-voyage', priority: 'follow', count: d.myTasks.voyageTasks, label: 'Tâches de voyage ouvertes', detail: 'Checklists et instructions à accuser', href: '/voyages' });
   return items;
 }
 

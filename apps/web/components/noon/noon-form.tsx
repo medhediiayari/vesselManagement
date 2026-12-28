@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button';
 import { Field, Input, Select, Textarea } from '@/components/ui/field';
 import {
   BEAUFORT_LABELS,
-  CONSUMPTION_BASIS_LABELS,
   FIELD_DEFS,
   NOON_SECTIONS,
   UTC_OFFSET_OPTIONS,
@@ -133,7 +132,7 @@ function FieldInput({ def, values, onChange, error }: { def: FieldDef; values: F
     case 'enum':
       return (
         <Select id={id} value={v} onChange={(e) => set(e.target.value)} invalid={!!error}>
-          {k !== 'reportType' && k !== 'consumptionBasis' && <option value="">—</option>}
+          {k !== 'reportType' && <option value="">—</option>}
           {Object.entries(def.options ?? {}).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -203,6 +202,7 @@ function GeneralSection({ values, onChange, errors, missing, context }: SectionP
             }}
           />
         </Field>
+        <FormField def={FIELD_DEFS.voyageRef} values={values} onChange={onChange} error={errors.voyageRef} missing={missing.voyageRef} />
         <FormField def={FIELD_DEFS.masterName} values={values} onChange={onChange} error={errors.masterName} missing={missing.masterName} />
         <FormField def={FIELD_DEFS.reference} values={values} onChange={onChange} error={errors.reference} missing={missing.reference} />
       </div>
@@ -212,48 +212,18 @@ function GeneralSection({ values, onChange, errors, missing, context }: SectionP
 
 const ENGINE_GROUPS: { title: string; hint?: string; fields: NoonField[] }[] = [
   { title: 'Moteur principal', fields: ['meRpm', 'runningHours'] },
-  { title: 'Consommations', hint: 'Quantités consommées sur la base choisie ci-dessus (jamais cumulées automatiquement).', fields: ['foConsumptionMt', 'doConsumptionMt', 'lubeOilConsumptionL'] },
+  { title: 'Consommations', hint: 'Quantités consommées (0 si aucune).', fields: ['foConsumptionMt', 'doConsumptionMt', 'lubeOilConsumptionL'] },
   { title: 'ROB — restant à bord', hint: 'Quantités présentes à bord à l’heure du rapport (pas des consommations).', fields: ['foRobMt', 'doRobMt', 'loRobL'] },
 ];
 
-/** Section 4 : base de consommation EXPLICITE (since last report vs daily 24 h), consommations et ROB distincts. */
+/** Section 4 : consommations et ROB distincts. */
 function EngineSection({ values, onChange, errors, missing }: SectionProps) {
-  const basis = values.consumptionBasis;
   return (
     <div className="space-y-4">
-      <fieldset>
-        <legend className="field-label">
-          Base de consommation<span className="ml-0.5 text-danger" aria-hidden>*</span>
-        </legend>
-        <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" id={fieldId('consumptionBasis')}>
-          {Object.entries(CONSUMPTION_BASIS_LABELS).map(([value, label]) => (
-            <label
-              key={value}
-              className={cn(
-                'flex cursor-pointer items-start gap-2 rounded-md border px-3 py-2 text-sm',
-                basis === value ? 'border-action bg-action-50' : 'border-line-strong hover:bg-canvas',
-              )}
-            >
-              <input type="radio" name="consumptionBasis" className="mt-0.5" value={value} checked={basis === value} onChange={() => onChange('consumptionBasis', value)} />
-              <span>
-                <span className="font-medium text-ink">{label.split(' — ')[0]}</span>
-                <span className="block text-xs text-ink-muted">{label.split(' — ')[1]}</span>
-                {value === 'DAILY_24H' && <span className="block text-xs text-ink-muted">Heures de marche ≤ 24.</span>}
-              </span>
-            </label>
-          ))}
-        </div>
-        {errors.consumptionBasis && <p className="field-error">{errors.consumptionBasis}</p>}
-      </fieldset>
       {ENGINE_GROUPS.map((g) => (
         <fieldset key={g.title} className="rounded-md border border-line p-3">
           <legend className="px-1 text-sm font-semibold text-navy">
             {g.title}
-            {g.title === 'Consommations' && basis && (
-              <Badge tone="info" icon={false} className="ml-2 align-middle">
-                {basis === 'DAILY_24H' ? 'Daily (24 h)' : 'Since last report'}
-              </Badge>
-            )}
           </legend>
           {g.hint && <p className="mb-2 text-xs text-ink-muted">{g.hint}</p>}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

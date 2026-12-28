@@ -141,7 +141,6 @@ function CharterPartiesList() {
             cell: (cp) => (cp.currentVersion ? `v${cp.currentVersion.versionNo} — ${CP_VERSION_KIND_LABELS[cp.currentVersion.kind]}` : '—'),
             hideBelow: 'md',
           },
-          { key: 'voyages', header: 'Voyages', cell: (cp) => (cp.voyages.length ? cp.voyages.map((v) => v.reference).join(', ') : '—'), hideBelow: 'lg' },
           { key: 'createdBy', header: 'Créée par', cell: (cp) => <CreatedBy by={cp.createdBy} at={cp.createdAt} compact />, hideBelow: 'md' },
         ]}
       />

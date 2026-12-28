@@ -10,7 +10,6 @@ import {
   KeyRound,
   LayoutDashboard,
   type LucideIcon,
-  Navigation,
   Package,
   Receipt,
   ScrollText,
@@ -73,7 +72,6 @@ export const NAV: NavGroup[] = [
   {
     label: 'Opérations',
     items: [
-      { href: '/voyages', label: 'Voyages', icon: Navigation, anyOf: ['voyages.view'] },
       { href: '/charter-parties', label: 'Charter Parties', icon: FileSignature, anyOf: ['charter_party.view'] },
       { href: '/noon-reports', label: 'Noon Reports', icon: Anchor, anyOf: ['noon.view'] },
     ],

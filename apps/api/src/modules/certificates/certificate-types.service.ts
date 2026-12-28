@@ -48,7 +48,7 @@ function dedupePrincipals(list: PrincipalInput[]): PrincipalInput[] {
 /**
  * Configuration Super Admin du moteur Certificats (permission `certificates.types.manage`) :
  * types par titulaire, validateurs éligibles (ADM-051), politiques de rappel et destinataires
- * (ADM-044..047, 056, 063, 065). Aucune suppression : désactivation (`isActive`) uniquement.
+ * (ADM-044..047, 056, 063, 065). Un type utilisé n'est jamais supprimé, seulement désactivé (`isActive`).
  * Toute modification de type ou de validateur est auditée (CDC §4.6).
  *
  * Lecture (`certificates.view`) : les compteurs ne portent que sur les certificats visibles par
@@ -170,6 +170,50 @@ export class CertificateTypesService {
       );
     });
     return this.getType(ctx, id);
+  }
+
+  /**
+   * Retire un type de la liste proposée. Un type déjà utilisé (certificats archivés compris) est
+   * désactivé : ses certificats restent consultables et renouvelables. Un type jamais utilisé est supprimé.
+   */
+  async removeType(ctx: AuthContext, id: string): Promise<{ outcome: 'DELETED' | 'DEACTIVATED' }> {
+    return this.prisma.serializable(async (tx) => {
+      const type = await tx.certificateType.findUnique({ where: { id }, include: { validators: true } });
+      if (!type) throw Errors.notFound('Type de certificat');
+      const used = (await tx.certificate.count({ where: { typeId: id } })) > 0;
+      if (used) {
+        if (type.isActive) {
+          await tx.certificateType.update({ where: { id }, data: { isActive: false } });
+          await this.audit.record(
+            ctx,
+            {
+              action: 'certificate_type.updated',
+              module: 'certificates',
+              entityType: 'certificate_type',
+              entityId: id,
+              before: { isActive: true },
+              after: { isActive: false },
+            },
+            tx,
+          );
+        }
+        return { outcome: 'DEACTIVATED' as const };
+      }
+      await tx.certificateType.delete({ where: { id } });
+      const { validators, createdAt: _c, updatedAt: _u, ...before } = type;
+      await this.audit.record(
+        ctx,
+        {
+          action: 'certificate_type.deleted',
+          module: 'certificates',
+          entityType: 'certificate_type',
+          entityId: id,
+          before: { ...before, validators: validators.map(({ principalType, principalId }) => ({ principalType, principalId })) },
+        },
+        tx,
+      );
+      return { outcome: 'DELETED' as const };
+    });
   }
 
   /**

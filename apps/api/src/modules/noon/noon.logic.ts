@@ -58,6 +58,7 @@ export const NOON_SECTIONS: NoonSectionDef[] = [
       { key: 'reportType', label: 'Report type', kind: 'enum' },
       { key: 'reportDateUtc', label: 'Report date / time (UTC)', kind: 'datetime' },
       { key: 'utcOffsetMinutes', label: 'UTC offset', kind: 'int', unit: 'min' },
+      { key: 'voyageRef', label: 'Voyage', kind: 'text' },
       { key: 'reference', label: 'Reference', kind: 'text' },
       { key: 'masterName', label: 'Master', kind: 'text' },
     ],
@@ -97,7 +98,6 @@ export const NOON_SECTIONS: NoonSectionDef[] = [
     index: 4,
     title: 'Engine & Fuel',
     fields: [
-      { key: 'consumptionBasis', label: 'Consumption basis', kind: 'enum' },
       { key: 'meRpm', label: 'Main engine RPM', kind: 'decimal', unit: 'rpm' },
       { key: 'foConsumptionMt', label: 'FO consumption', kind: 'decimal', unit: 'MT' },
       { key: 'doConsumptionMt', label: 'DO consumption', kind: 'decimal', unit: 'MT' },
@@ -143,6 +143,7 @@ export const NOON_SECTIONS: NoonSectionDef[] = [
 
 export const NOON_FIELDS: string[] = NOON_SECTIONS.flatMap((s) => s.fields.map((f) => f.key));
 
+/** Révisions figées avant la suppression de la base de consommation (PDF régénérés). */
 export const CONSUMPTION_BASIS_LABELS: Record<string, string> = {
   SINCE_LAST_REPORT: 'Since last report',
   DAILY_24H: 'Daily (24 h)',
@@ -246,15 +247,10 @@ export function validateNoonRanges(values: NoonValues): NoonIssue[] {
 export const REPORT_DATE_FUTURE_TOLERANCE_MS = 24 * 3_600_000;
 
 /**
- * Cohérence entre champs : base de consommation explicite (une base DAILY_24H ne peut pas
- * dépasser 24 h de marche — aucun cumul aveugle), ETA postérieure au rapport, date non future.
+ * Cohérence entre champs : ETA postérieure au rapport, date non future.
  */
 export function validateNoonConsistency(values: NoonValues, now: Date): NoonIssue[] {
   const issues: NoonIssue[] = [];
-  const hours = toDecimal(values.runningHours);
-  if (values.consumptionBasis === 'DAILY_24H' && hours && hours.greaterThan(24)) {
-    issues.push({ path: 'runningHours', message: 'Base « Daily (24 h) » : heures de marche ≤ 24' });
-  }
   const report = values.reportDateUtc instanceof Date ? values.reportDateUtc : null;
   const eta = values.etaNextPort instanceof Date ? values.etaNextPort : null;
   if (report && eta && eta < report) issues.push({ path: 'etaNextPort', message: 'ETA du prochain port antérieure à la date du rapport' });
@@ -266,7 +262,7 @@ export function validateNoonConsistency(values: NoonValues, now: Date): NoonIssu
 
 /**
  * Champs minimaux exigés à la soumission (définis pour la V1) :
- * - toujours : type, date UTC, décalage UTC, Master, latitude, longitude, base de consommation ;
+ * - toujours : type, date UTC, décalage UTC, voyage, Master, latitude, longitude ;
  * - vitesse, OU motif renseigné dans « Remarks » (mouillage, dérive, arrêt…) ;
  * - cap si la vitesse est > 0 ;
  * - NOON / MIDNIGHT : consommations FO et DO et heures de marche explicites (0 accepté) ;
@@ -280,10 +276,10 @@ export function missingForSubmission(values: NoonValues): NoonIssue[] {
   need('reportType', 'Type de rapport requis');
   need('reportDateUtc', 'Date / heure UTC du rapport requise');
   need('utcOffsetMinutes', 'Décalage horaire local requis');
+  need('voyageRef', 'Voyage requis');
   need('masterName', 'Nom du Master requis');
   need('latitude', 'Latitude requise');
   need('longitude', 'Longitude requise');
-  need('consumptionBasis', 'Base de consommation requise (since last report / daily 24 h)');
   const speed = toDecimal(values.speedKnots);
   if (!speed && isBlank(values.remarks)) {
     issues.push({ path: 'speedKnots', message: 'Vitesse requise, ou motif de son absence dans « Remarks »' });
@@ -307,10 +303,10 @@ export function validateForSubmission(values: NoonValues, now: Date): NoonIssue[
 }
 
 // -----------------------------------------------------------------------------
-// Unicité par jour local, bornes par rapport au voyage, vraisemblance (audit FLT-07 / FLT-11)
+// Unicité par jour local, vraisemblance (audit FLT-07 / FLT-11)
 // -----------------------------------------------------------------------------
 
-/** Rapports quotidiens : un seul par voyage et par jour local du bord. */
+/** Rapports quotidiens : un seul par navire et par jour local du bord. */
 export const DAILY_REPORT_TYPES: NoonReportType[] = ['NOON', 'MIDNIGHT'];
 
 /** Jour local du bord (AAAA-MM-JJ) d'un horodatage UTC. */
@@ -331,20 +327,6 @@ export function sameReportSlot(a: ReportSlot, b: ReportSlot): boolean {
     return localDayKey(a.reportDateUtc, a.utcOffsetMinutes) === localDayKey(b.reportDateUtc, b.utcOffsetMinutes);
   }
   return a.reportDateUtc.getTime() === b.reportDateUtc.getTime();
-}
-
-/**
- * Date du rapport au plus tôt au début du voyage : la plus ancienne date connue parmi la
- * création, l'ETD, l'ATD et le début de laycan, moins 24 h (un rapport de 2019 sur un voyage de 2026 est refusé).
- */
-export function reportDateBeforeVoyage(
-  report: Date,
-  voyage: { createdAt: Date; etd: Date | null; atd: Date | null; laycanFrom: Date | null },
-): NoonIssue | null {
-  const known = [voyage.createdAt, voyage.etd, voyage.atd, voyage.laycanFrom].filter((d): d is Date => !!d);
-  const earliest = Math.min(...known.map((d) => d.getTime()));
-  if (report.getTime() >= earliest - REPORT_DATE_FUTURE_TOLERANCE_MS) return null;
-  return { path: 'reportDateUtc', message: `Date du rapport antérieure au début du voyage (${new Date(earliest).toISOString().slice(0, 10)})` };
 }
 
 /** Facteur de tolérance distance / (vitesse × heures). */
@@ -423,7 +405,8 @@ export interface NoonSnapshot {
   frozenAt: string;
   author: { id: string; displayName: string };
   vessel: { id: string; code: string; name: string; imoNumber: string | null };
-  voyage: { id: string; reference: string };
+  /** id : fiche Voyage des rapports antérieurs, null lorsque le voyage est saisi librement */
+  voyage: { id: string | null; reference: string };
   reportDateLocal: string;
   sections: Record<NoonSectionDef['key'], Record<string, SnapshotValue>>;
 }
@@ -464,6 +447,8 @@ export function flattenSnapshot(s: Pick<NoonSnapshot, 'sections'> | null | undef
   const out: Record<string, SnapshotValue> = {};
   if (!s) return out;
   for (const section of NOON_SECTIONS) for (const f of section.fields) out[f.key] = s.sections?.[section.key]?.[f.key] ?? null;
+  // Révisions antérieures à la saisie libre : voyage porté par l'en-tête du snapshot
+  out.voyageRef ??= (s as Partial<NoonSnapshot>).voyage?.reference ?? null;
   return out;
 }
 
@@ -496,4 +481,37 @@ export function diffNoonSnapshots(prev: Pick<NoonSnapshot, 'sections'> | null, n
     }
   }
   return changes;
+}
+
+// -----------------------------------------------------------------------------
+// Rapports quotidiens attendus : Noon à 12 h 00 et Midnight à 00 h 00, heure du bord
+// -----------------------------------------------------------------------------
+
+/** Délai laissé au bord pour soumettre avant de signaler un rapport manquant. */
+export const DAILY_REPORT_GRACE_MS = 2 * 3_600_000;
+
+export interface ExpectedReport {
+  reportType: 'NOON' | 'MIDNIGHT';
+  /** Jour local du bord, AAAA-MM-JJ */
+  localDate: string;
+}
+
+/** Dernier Noon et dernier Midnight dont l'heure (délai compris) est passée. Fuseau absent ou invalide : UTC. */
+export function expectedDailyReports(now: Date, timeZone: string | null): ExpectedReport[] {
+  const at = new Date(now.getTime() - DAILY_REPORT_GRACE_MS);
+  const format = (tz: string) =>
+    new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(at);
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = format(timeZone || 'UTC');
+  } catch {
+    parts = format('UTC');
+  }
+  const get = (t: string) => parts.find((p) => p.type === t)!.value;
+  const today = `${get('year')}-${get('month')}-${get('day')}`;
+  const yesterday = new Date(Date.parse(`${today}T00:00:00Z`) - 24 * 3_600_000).toISOString().slice(0, 10);
+  return [
+    { reportType: 'NOON', localDate: Number(get('hour')) >= 12 ? today : yesterday },
+    { reportType: 'MIDNIGHT', localDate: today },
+  ];
 }

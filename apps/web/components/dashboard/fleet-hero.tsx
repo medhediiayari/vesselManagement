@@ -122,7 +122,7 @@ export function AdminFleet({ scope, context, kpis, loading }: {
   kpis: HeroKpi[];
   loading: boolean;
 }) {
-  const fleet = kpis.filter((k) => ['vessels', 'crew', 'voyages'].includes(k.key));
+  const fleet = kpis.filter((k) => ['vessels', 'crew'].includes(k.key));
   const monitoring = kpis.filter((k) => !fleet.includes(k));
   if (loading) {
     return (
