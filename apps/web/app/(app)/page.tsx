@@ -1,22 +1,23 @@
 'use client';
 
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { FileCheck2, Navigation, ShieldCheck, Ship, ShoppingCart, UsersRound } from 'lucide-react';
+import { useIsFetching, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, FileCheck2, Navigation, RefreshCw, ShieldCheck, Ship, ShoppingCart, UsersRound } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { api } from '@/lib/api';
 import { cn, fmtDate } from '@/lib/format';
 import { useSession } from '@/lib/session';
-import { ActionQueue, buildActions, buildAdminActions, isReadOnlyProfile, sortActions } from '@/components/dashboard/action-queue';
+import { ActionQueue, AdminActionQueue, buildActions, buildAdminActions, isReadOnlyProfile, sortActions } from '@/components/dashboard/action-queue';
 import { ExpiringCertificates, OngoingVoyages, RecentCsoDocuments, RecentPurchaseRequests } from '@/components/dashboard/activity-tables';
 import { AdminConsole } from '@/components/dashboard/admin-console';
 import { useAdminOverview } from '@/components/dashboard/admin-overview';
 import { DashboardCard } from '@/components/dashboard/dashboard-card';
 import { DonutCard, STAGE, STATE } from '@/components/dashboard/donut-card';
-import { FleetHero, type HeroKpi } from '@/components/dashboard/fleet-hero';
+import { AdminFleet, FleetHero, type HeroKpi } from '@/components/dashboard/fleet-hero';
 import { FleetOverview } from '@/components/dashboard/fleet-overview';
 import type { DashboardData, VesselWorkspace } from '@/components/dashboard/types';
 import { homeHref } from '@/components/shell/nav';
+import { Button } from '@/components/ui/button';
 import { ErrorState, LoadingBlock, Skeleton } from '@/components/ui/states';
 
 /** Synthèses navire chargées (au-delà, l'indicateur « marins à bord » n'est pas affiché plutôt qu'estimé). */
@@ -37,6 +38,36 @@ const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 // Heure locale du navigateur, signalée comme telle (l'horloge de l'en-tête affiche UTC et l'heure bord, UI-04)
 const dayFmt = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const timeFmt = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' });
+
+const refreshKeys = ['dashboard', 'dashboard-admin', 'system-status', 'settings', 'vessel-workspace'];
+
+function AdminHeader({ name, generatedAt }: { name: string; generatedAt: Date | null }) {
+  const client = useQueryClient();
+  const queries = { predicate: ({ queryKey }: { queryKey: readonly unknown[] }) => refreshKeys.includes(String(queryKey[0])) };
+  const fetching = useIsFetching(queries);
+  return (
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Tableau de bord</h1>
+        <p className="mt-1 text-ink-muted">
+          Bonjour, <span className="font-medium text-navy">{name}</span>
+          {generatedAt && <> · {capitalize(dayFmt.format(generatedAt))}</>}
+        </p>
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        {generatedAt && (
+          <div className="text-xs text-ink-muted sm:text-right">
+            <p className="tabular text-sm font-medium text-navy">Mis à jour à {timeFmt.format(generatedAt)}</p>
+            Heure locale · toutes les 2 min
+          </div>
+        )}
+        <Button className="h-10 rounded-lg" loading={fetching > 0} onClick={() => client.refetchQueries({ ...queries, type: 'active' })}>
+          {!fetching && <RefreshCw className="h-4 w-4" aria-hidden />} Actualiser
+        </Button>
+      </div>
+    </header>
+  );
+}
 
 /** Grille des répartitions : nombre de colonnes selon les blocs autorisés. */
 function donutGrid(n: number) {
@@ -76,6 +107,7 @@ export default function DashboardPage() {
     })),
   });
   const admin = useAdminOverview();
+  const showAdmin = admin.permissions.any;
 
   if (!can('dashboard.view')) return <LoadingBlock rows={4} label="Redirection vers votre page d’accueil…" />;
 
@@ -186,10 +218,29 @@ export default function DashboardPage() {
   // Le tableau de flotte n'a de contenu qu'avec les synthèses voyages ou certificats
   const showFleet = can('vessels.view') && boardVessels.length > 0 && (can('voyages.view') || can('certificates.view'));
   const generatedAt = d ? new Date(d.generatedAt) : null;
+  const actionLabel = readOnly ? plural(openActions, 'point de vigilance', 'points de vigilance') : plural(openActions, 'rubrique à traiter', 'rubriques à traiter');
 
   return (
     <div className="space-y-5">
-      <FleetHero
+      {showAdmin ? (
+        <>
+          <AdminHeader name={me.displayName} generatedAt={generatedAt} />
+          {(d || q.isLoading) && (
+            <AdminFleet
+              scope={currentVessel ? currentVessel.name : capitalize(scopeLabel)}
+              loading={q.isLoading}
+              kpis={kpis}
+              context={
+                <a href="#actions-requises" className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 font-medium hover:underline focus-visible:outline-white">
+                  {openActions ? actionLabel : readOnly ? 'Aucun point de vigilance' : 'Aucune action en attente'}
+                  {critical > 0 && <span className="rounded bg-danger-bg px-1.5 py-0.5 text-xs font-semibold text-danger">{plural(critical, 'alerte critique', 'alertes critiques')}</span>}
+                  <ArrowRight className="h-4 w-4" aria-hidden />
+                </a>
+              }
+            />
+          )}
+        </>
+      ) : <FleetHero
         greeting={`Bonjour, ${me.displayName}`}
         loading={q.isLoading}
         context={
@@ -202,9 +253,9 @@ export default function DashboardPage() {
                 <>
                   {' · '}
                   <a href="#actions-requises" className="underline decoration-white/40 underline-offset-2 hover:decoration-white">
-                    {readOnly ? plural(openActions, 'point de vigilance', 'points de vigilance') : plural(openActions, 'rubrique à traiter', 'rubriques à traiter')}
+                    {actionLabel}
                   </a>
-                  {critical > 0 && <span className="font-semibold text-[#FFA197]"> dont {plural(critical, 'alerte critique', 'alertes critiques')}</span>}.
+                  {critical > 0 && <span className="font-semibold text-[#FFA197]"> · {plural(critical, 'alerte critique', 'alertes critiques')}</span>}
                 </>
               ))}
           </>
@@ -212,17 +263,32 @@ export default function DashboardPage() {
         meta={
           generatedAt && (
             <>
-              {capitalize(dayFmt.format(generatedAt))} · <span className="tabular">données de {timeFmt.format(generatedAt)} (heure locale)</span>, actualisées toutes les 2 min
-              {me.roles.length > 0 && <> · vue {me.roles.map((r) => r.name).join(', ')}</>}
+              {capitalize(dayFmt.format(generatedAt))} · <span className="tabular">{timeFmt.format(generatedAt)} (heure locale)</span>
+              <span className="block sm:inline"><span className="hidden sm:inline"> · </span>Actualisation : 2 min
+                {me.roles.length > 0 && <> · {me.roles.map((r) => r.name).join(', ')}</>}
+              </span>
             </>
           )
         }
         kpis={kpis}
-      />
+      />}
 
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
 
-      {q.isLoading && (
+      {showAdmin && (
+        <div className={cn('grid items-start gap-5', (d || q.isLoading) && 'xl:grid-cols-[minmax(0,3fr)_minmax(380px,2fr)]')}>
+          {(d || q.isLoading) && (
+            <div id="actions-requises" className="min-w-0 scroll-mt-20">
+              {d ? <AdminActionQueue items={actions} readOnly={readOnly} /> : <LoadingBlock rows={6} label="Chargement des priorités…" />}
+            </div>
+          )}
+          <div id="administration" className="min-w-0 scroll-mt-20 max-xl:row-start-1">
+            <AdminConsole admin={admin} />
+          </div>
+        </div>
+      )}
+
+      {q.isLoading && !showAdmin && (
         <div className="grid gap-5 sm:grid-cols-2 min-[1400px]:grid-cols-4" role="status">
           <span className="sr-only">Chargement du tableau de bord…</span>
           {Array.from({ length: 4 }).map((_, i) => (
@@ -244,7 +310,7 @@ export default function DashboardPage() {
       {d && (
         <>
           {donutCount > 0 && (
-            <div className={cn('grid gap-5', donutGrid(donutCount))}>
+            <div className={cn('grid gap-5', showAdmin && donutCount === 4 ? 'md:grid-cols-2 min-[1780px]:grid-cols-4' : donutGrid(donutCount))}>
               {cv && (
                 <DonutCard
                   title="État des certificats"
@@ -326,23 +392,25 @@ export default function DashboardPage() {
             </div>
           )}
 
-          <div id="actions-requises" className="scroll-mt-20">
-            <DashboardCard
-              title={
-                <>
-                  {readOnly ? 'Points de vigilance' : 'Actions requises'}
-                  {openActions > 0 && <span className="tabular ml-2 rounded bg-navy px-1.5 py-px align-middle text-xs font-semibold text-white">{openActions}</span>}
-                </>
-              }
-              meta={readOnly ? 'Classés par priorité, dans votre périmètre — consultation seule' : 'Classées par priorité, dans votre périmètre et selon vos droits'}
-              bodyClassName="px-0 pb-0"
-            >
-              <ActionQueue items={actions} readOnly={readOnly} />
-              {!readOnly && (
-                <p className="px-4 py-2 text-xs text-ink-muted">Vos propres soumissions sont exclues des validations : un demandeur ne valide jamais sa propre demande.</p>
-              )}
-            </DashboardCard>
-          </div>
+          {!showAdmin && (
+            <div id="actions-requises" className="scroll-mt-20">
+              <DashboardCard
+                title={
+                  <>
+                    {readOnly ? 'Points de vigilance' : 'Actions requises'}
+                    {openActions > 0 && <span className="tabular ml-2 rounded bg-navy px-1.5 py-px align-middle text-xs font-semibold text-white">{openActions}</span>}
+                  </>
+                }
+                meta={readOnly ? 'Classés par priorité, dans votre périmètre — consultation seule' : 'Classées par priorité, dans votre périmètre et selon vos droits'}
+                bodyClassName="px-0 pb-0"
+              >
+                <ActionQueue items={actions} readOnly={readOnly} />
+                {!readOnly && (
+                  <p className="px-4 py-2 text-xs text-ink-muted">Vos propres soumissions sont exclues des validations : un demandeur ne valide jamais sa propre demande.</p>
+                )}
+              </DashboardCard>
+            </div>
+          )}
 
           {(showFleet || d.voyages) && (
             // Côte à côte seulement quand le tableau de flotte tient sans défilement
@@ -405,8 +473,6 @@ export default function DashboardPage() {
               )}
             </div>
           )}
-
-          {admin.permissions.any && <AdminConsole admin={admin} />}
 
           <p className="text-xs text-ink-muted">
             Données au {fmtDate(d.generatedAt)} — indicateurs de suivi interne, sans valeur d’attestation réglementaire.

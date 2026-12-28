@@ -1,7 +1,7 @@
 'use client';
 
 import { VESSEL_STATUS_LABELS } from '@amc/types';
-import { Plus } from 'lucide-react';
+import { Plus, Ship } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -9,6 +9,7 @@ import { useCursorList } from '@/lib/hooks';
 import { useSession } from '@/lib/session';
 import { PermissionGate } from '@/components/amc/permission-gate';
 import { ResourceExportButton } from '@/components/amc/resource-export';
+import { SecureImage } from '@/components/amc/secure-image';
 import { StatusBadge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
@@ -71,7 +72,22 @@ export default function VesselsPage() {
         total={list.total}
         onRowClick={(v) => router.push(`/vessels/${v.id}`)}
         columns={[
-          { key: 'name', header: 'Navire', cell: (v) => <span className="font-semibold text-navy">{v.name}</span> },
+          {
+            key: 'name',
+            header: 'Navire',
+            cell: (v) => (
+              <span className="flex items-center gap-3 font-semibold text-navy">
+                {v.photoFileId ? (
+                  <SecureImage fileId={v.photoFileId} alt="" className="h-10 w-16 shrink-0 rounded-lg border border-line" />
+                ) : (
+                  <span className="hidden h-10 w-16 shrink-0 place-items-center rounded-lg bg-navy-50 text-navy-600 sm:grid" aria-hidden>
+                    <Ship className="h-5 w-5" />
+                  </span>
+                )}
+                {v.name}
+              </span>
+            ),
+          },
           { key: 'code', header: 'Code', cell: (v) => <span className="ref">{v.code}</span> },
           { key: 'imo', header: 'IMO', cell: (v) => <span className="ref">{v.imoNumber ?? '—'}</span> },
           { key: 'type', header: 'Type', cell: (v) => v.vesselType ?? '—', hideBelow: 'md' },

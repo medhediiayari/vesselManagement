@@ -99,10 +99,10 @@ export function DataTable<T extends { id: string }>({
     </tr>
   );
   return (
-    <div className="overflow-hidden rounded-lg bg-white shadow-panel">
+    <div className="panel min-w-0 overflow-hidden">
       {/* relative : les éléments sr-only (position absolue) restent dans la zone de défilement au lieu d'élargir la page */}
       <div className="relative overflow-x-auto">
-        <table className="table-amc">
+        <table className="table-amc table-list">
           {caption && <caption className="sr-only">{caption}</caption>}
           <thead>
             <tr>
@@ -141,10 +141,10 @@ export function DataTable<T extends { id: string }>({
       </div>
       {!loading && rows && rows.length === 0 && (empty ?? <EmptyState title="Aucun résultat" description="Modifiez les filtres ou créez un nouvel élément." />)}
       {(hasMore || typeof total === 'number') && rows && rows.length > 0 && (
-        <div className="flex items-center justify-between border-t border-line px-3 py-2 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line bg-surface-sunken px-4 py-3 text-sm text-ink-muted">
           <span className="tabular">
-            {rows.length}
-            {typeof total === 'number' ? ` sur ${total}` : ''} élément(s)
+            <span className="font-semibold text-navy">{rows.length}</span>
+            {typeof total === 'number' ? ` sur ${total}` : ''} {(total ?? rows.length) > 1 ? 'éléments' : 'élément'}
           </span>
           {hasMore && onLoadMore && (
             <Button variant="secondary" size="sm" onClick={onLoadMore} loading={loadingMore}>

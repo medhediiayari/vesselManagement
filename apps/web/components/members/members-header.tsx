@@ -1,16 +1,12 @@
 'use client';
 
 import * as DM from '@radix-ui/react-dropdown-menu';
-import { ChevronDown, ChevronRight, FileSpreadsheet, Plus, Settings2, UserRound, UsersRound } from 'lucide-react';
+import { ChevronDown, FileSpreadsheet, Plus, Settings2, UserRound, UsersRound } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { SKY_SEA, SeaScene } from '@/components/dashboard/fleet-hero';
+import { PageHeader } from '@/components/ui/page';
 import { useSession } from '@/lib/session';
 
-/**
- * En-tête de la page Marins & personnel : titre et contexte sur fond clair, scène maritime fondue à droite
- * (décorative). Une seule action principale ; les autres accès restent des liens secondaires lisibles.
- */
 export function MembersHeader({ description, vesselId, onCreate }: { description: ReactNode; vesselId: string; onCreate: () => void }) {
   const { can, canAny, me } = useSession();
   const canCreate = can('members.create');
@@ -22,49 +18,29 @@ export function MembersHeader({ description, vesselId, onCreate }: { description
   ].filter(Boolean) as { href: string; label: string; icon: typeof UserRound }[];
 
   return (
-    <header className="relative isolate -mx-4 -mt-6 mb-5 overflow-hidden px-4 pb-5 pt-5 lg:-mx-6 lg:px-6">
-      {/* Scène fondue dans le fond de page : masquée sous la tablette, où le texte occupe toute la largeur */}
-      <div className="absolute inset-y-0 right-0 -z-10 hidden w-[62%] md:block" style={{ background: SKY_SEA }} aria-hidden>
-        <SeaScene className="absolute right-0 top-0 aspect-[9/2] h-full w-auto max-w-none" />
-      </div>
-      <div
-        className="absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,#F3F6F8_0%,#F3F6F8_42%,rgba(243,246,248,0.55)_62%,rgba(243,246,248,0)_82%)] md:block"
-        aria-hidden
-      />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-10 bg-gradient-to-t from-canvas to-transparent" aria-hidden />
-
-      <nav aria-label="Fil d'Ariane" className="mb-1.5 flex items-center gap-1 text-xs text-ink-muted">
-        <Link href="/" className="hover:text-action hover:underline">
-          Accueil
-        </Link>
-        <ChevronRight className="h-3 w-3 text-ink-soft" aria-hidden />
-        <span aria-current="page" className="text-ink">
-          Marins &amp; personnel
-        </span>
-      </nav>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 max-w-xl">
-          <h1 className="text-2xl font-semibold leading-tight">Marins &amp; personnel</h1>
-          <p className="mt-1 text-sm text-ink-muted">{description}</p>
-          {links.length > 0 && (
-            <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              {links.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className="inline-flex items-center gap-1.5 font-medium text-action hover:underline">
-                    <l.icon className="h-4 w-4" aria-hidden /> {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        {(canCreate || canImport) && (
-          <div className="flex shrink-0 rounded-md shadow-raised">
+    <PageHeader
+      title="Marins & personnel"
+      description={description}
+      breadcrumb={[{ label: 'Accueil', href: '/' }, { label: 'Marins & personnel' }]}
+      meta={links.length > 0 && (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {links.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="inline-flex items-center gap-1.5 font-medium text-action hover:underline">
+                <l.icon className="h-4 w-4" aria-hidden /> {l.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      actions={
+        (canCreate || canImport) && (
+          <div className="flex shrink-0 rounded-lg">
             {canCreate && (
               <button
                 type="button"
                 onClick={onCreate}
-                className="inline-flex h-10 items-center gap-2 rounded-l-md bg-action px-4 text-base font-medium text-white hover:bg-action-700 [&:last-child]:rounded-r-md"
+                className="inline-flex h-10 items-center gap-2 rounded-l-lg bg-action px-4 text-base font-medium text-white hover:bg-action-700 [&:last-child]:rounded-r-lg"
               >
                 <Plus className="h-4 w-4" aria-hidden /> Nouvelle fiche
               </button>
@@ -72,7 +48,7 @@ export function MembersHeader({ description, vesselId, onCreate }: { description
             {canImport && (
               <DM.Root>
                 <DM.Trigger
-                  className="inline-flex h-10 items-center gap-1.5 rounded-r-md border-l border-white/25 bg-action px-2.5 text-white hover:bg-action-700 [&:first-child]:rounded-l-md [&:first-child]:border-l-0 [&:first-child]:px-4"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-r-lg border-l border-white/25 bg-action px-2.5 text-white hover:bg-action-700 [&:first-child]:rounded-l-lg [&:first-child]:border-l-0 [&:first-child]:px-4"
                   aria-label="Autres façons d'ajouter des fiches"
                 >
                   {!canCreate && <span className="text-base font-medium">Ajouter des fiches</span>}
@@ -94,8 +70,8 @@ export function MembersHeader({ description, vesselId, onCreate }: { description
               </DM.Root>
             )}
           </div>
-        )}
-      </div>
-    </header>
+        )
+      }
+    />
   );
 }

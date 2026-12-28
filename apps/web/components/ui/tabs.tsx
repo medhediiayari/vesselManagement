@@ -10,7 +10,7 @@ export const TabsContent = RT.Content;
 export function TabsList({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <RT.List
-      className={cn('flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]', className)}
+      className={cn('flex max-w-full gap-1 overflow-x-auto rounded-xl bg-white p-1 shadow-panel [scrollbar-width:thin]', className)}
       aria-label="Sections"
     >
       {children}
@@ -22,7 +22,7 @@ export function TabsTrigger({ value, children, count }: { value: string; childre
   return (
     <RT.Trigger
       value={value}
-      className="group relative -mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink data-[state=active]:border-action data-[state=active]:text-navy"
+      className="group inline-flex min-h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-medium text-ink-muted transition-colors hover:bg-surface-sunken hover:text-navy focus-visible:-outline-offset-2 data-[state=active]:bg-action-50 data-[state=active]:font-semibold data-[state=active]:text-action-700"
     >
       {children}
       {typeof count === 'number' && (

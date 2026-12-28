@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { ApiError, api } from '@/lib/api';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, initials } from '@/lib/format';
 import { useCursorList } from '@/lib/hooks';
 import { useSession } from '@/lib/session';
 import { PermissionGate } from '@/components/amc/permission-gate';
@@ -229,13 +229,20 @@ function UsersList() {
             header: 'Utilisateur',
             cell: (u) => (
               <div>
-                <p className="font-medium text-navy">{u.displayName}</p>
-                <p className="text-xs text-ink-muted">{u.username}{u.email ? ` — ${u.email}` : ''}</p>
+                <div className="flex items-center gap-3">
+                  <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-full bg-action-50 text-xs font-semibold text-action-700 sm:grid" aria-hidden>
+                    {initials(u.displayName)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-navy">{u.displayName}</p>
+                    <p className="text-xs text-ink-muted [overflow-wrap:anywhere]">{u.username}{u.email ? ` · ${u.email}` : ''}</p>
+                  </div>
+                </div>
               </div>
             ),
           },
           { key: 'roles', header: 'Rôles', cell: (u) => u.roles.map((r) => r.name).join(', ') || '—', hideBelow: 'md' },
-          { key: 'scope', header: 'Navires', cell: (u) => (u.vesselScope === 'ALL_FLEET' ? 'Toute la flotte' : 'Sélection'), hideBelow: 'lg' },
+          { key: 'scope', header: 'Navires', cell: (u) => (u.vesselScope === 'ALL_FLEET' ? 'Toute la flotte' : 'Sélection'), className: 'whitespace-nowrap', hideBelow: 'lg' },
           { key: 'dept', header: 'Département', cell: (u) => u.departments.find((d) => d.isPrimary)?.name ?? '—', hideBelow: 'lg' },
           { key: 'last', header: 'Dernière connexion', cell: (u) => <span className="tabular">{fmtDateTime(u.lastLoginAt)}</span>, hideBelow: 'md' },
           { key: 'status', header: 'Statut', cell: (u) => <UserStatusBadges u={u} /> },

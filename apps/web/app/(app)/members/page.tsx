@@ -306,7 +306,7 @@ function MembersList() {
           <label className="sr-only" htmlFor="mb-search">
             Recherche
           </label>
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-ink-soft" aria-hidden />
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" aria-hidden />
           <Input id="mb-search" className="pl-8" placeholder="Nom, matricule, passeport ou seaman book" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <div className="w-full sm:w-48">

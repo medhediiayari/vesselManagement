@@ -115,7 +115,7 @@ export function DonutCard({
             const content = (
               <>
                 <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: s.color }} aria-hidden />
-                <span className="min-w-0 flex-1 truncate text-ink" title={s.label}>
+                <span className="min-w-0 flex-1 text-ink">
                   {s.label}
                 </span>
                 <span className={cn('tabular shrink-0 font-semibold', s.value ? 'text-ink' : 'text-ink-soft')}>{s.value}</span>

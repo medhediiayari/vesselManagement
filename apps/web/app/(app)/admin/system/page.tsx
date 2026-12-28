@@ -91,8 +91,9 @@ export default function SystemPage() {
             ]}
           />
         </Panel>
-        <Panel title="Tâches planifiées" bodyClassName="p-0">
-          <table className="table-amc">
+        <Panel title="Tâches planifiées" bodyClassName="overflow-x-auto rounded-b-xl p-0">
+          <table className="table-amc min-w-[450px]">
+            <caption className="px-4 py-2 text-left text-xs text-ink-muted min-[500px]:hidden">Faites défiler pour voir les actions.</caption>
             <thead><tr><th>Tâche</th><th>Dernière exécution</th><th>Statut</th><th /></tr></thead>
             <tbody>
               {d.scheduledJobs.map((j) => (
@@ -124,7 +125,7 @@ export default function SystemPage() {
             </tbody>
           </table>
         </Panel>
-        <Panel title="E-mails">
+        <Panel title="E-mails" bodyClassName="[overflow-wrap:anywhere]">
           <div className="mb-3 flex flex-wrap gap-2">
             {Object.entries(d.emails).map(([k, v]) => <Badge key={k} tone={defaultTone(k)}>{EMAIL_STATUS_LABELS[k] ?? k} : {v}</Badge>)}
             {!Object.keys(d.emails).length && <span className="text-sm text-ink-muted">Aucun envoi.</span>}
@@ -139,7 +140,7 @@ export default function SystemPage() {
             </ul>
           )}
         </Panel>
-        <Panel title="Fichiers (MinIO)">
+        <Panel title="Fichiers (MinIO)" bodyClassName="overflow-x-auto">
           <div className="mb-3 flex flex-wrap gap-2">
             {Object.entries(d.fileScans).map(([k, v]) => <Badge key={k} tone={defaultTone(k)}>{SCAN_STATUS_LABELS[k] ?? k} : {v}</Badge>)}
           </div>

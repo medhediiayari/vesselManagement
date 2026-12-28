@@ -137,11 +137,11 @@ export default function RolesPage() {
                 </Field>
               </div>
             )}
-            <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 2xl:grid-cols-3">
               {byModule.map(([mod, list]) => {
                 const all = list.every((p) => draft.has(p.key));
                 return (
-                  <fieldset key={mod} className="rounded-md border border-line p-3">
+                  <fieldset key={mod} className="min-w-0 rounded-lg border border-line p-3">
                     <legend className="px-1 text-sm font-semibold text-navy">{MODULE_LABELS[mod] ?? mod}</legend>
                     {editable && (
                       <button
@@ -164,7 +164,7 @@ export default function RolesPage() {
                             <label className={cn('flex items-start gap-2 text-sm', !editable && 'cursor-default')}>
                               <input
                                 type="checkbox"
-                                className="mt-0.5 h-4 w-4 rounded border-line-strong"
+                                className="mt-0.5 h-4 w-4 shrink-0 rounded border-line-strong"
                                 checked={draft.has(p.key)}
                                 disabled={!editable || (!grantable && !draft.has(p.key))}
                                 onChange={(e) => {
@@ -174,11 +174,11 @@ export default function RolesPage() {
                                   setDraft(n);
                                 }}
                               />
-                              <span>
+                              <span className="min-w-0 [overflow-wrap:anywhere]">
                                 {p.label}
                                 <span className="block text-xs text-ink-soft">{p.key}</span>
                               </span>
-                              {p.isSensitive && <Badge tone="warn" icon={false} className="ml-auto">Sensible</Badge>}
+                              {p.isSensitive && <Badge tone="warn" icon={false} className="ml-auto shrink-0">Sensible</Badge>}
                             </label>
                           </li>
                         );

@@ -30,21 +30,21 @@ export function VesselPicker() {
     <Popover.Root>
       <Popover.Trigger
         className={cn(
-          'inline-flex h-9 max-w-[340px] items-center gap-2 rounded-md border px-2.5 text-sm font-medium text-ink',
+          'inline-flex h-10 min-w-0 max-w-[340px] items-center gap-2 rounded-lg border px-2.5 text-sm font-medium text-ink',
           // Un contexte navire restreint est signalé visuellement : les données affichées sont filtrées
           selectedVesselIds.length ? 'border-action/40 bg-action-50 hover:bg-action-100' : 'border-line-strong bg-white hover:bg-surface-sunken',
         )}
         aria-label={`Navires affichés : ${label}`}
       >
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-navy text-white" aria-hidden>
-          <Ship className="h-3.5 w-3.5" />
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-action-50 text-action" aria-hidden>
+          <Ship className="h-4 w-4" />
         </span>
         <span className="truncate">{label}</span>
         {single?.imoNumber && <span className="ref hidden shrink-0 text-xs font-normal text-ink-muted md:inline">IMO {single.imoNumber}</span>}
         <ChevronDown className="h-4 w-4 shrink-0 text-ink-muted" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
-        <Popover.Content align="start" sideOffset={6} className="z-50 w-80 rounded-lg bg-white p-2 shadow-pop">
+        <Popover.Content align="start" sideOffset={6} collisionPadding={12} className="z-50 w-80 max-w-[calc(100vw-24px)] rounded-xl bg-white p-3 shadow-pop">
           <input
             className="input mb-2 h-8"
             placeholder="Rechercher un navire, code, IMO…"

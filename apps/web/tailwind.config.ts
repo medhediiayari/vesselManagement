@@ -39,7 +39,7 @@ const config: Config = {
         xl: ['24px', '32px'],
         '2xl': ['30px', '38px'],
       },
-      borderRadius: { sm: '3px', DEFAULT: '4px', md: '6px', lg: '8px', xl: '10px' },
+      borderRadius: { sm: '3px', DEFAULT: '4px', md: '6px', lg: '8px', xl: '12px' },
       boxShadow: {
         // Surfaces plates : un filet net plutôt qu'une ombre portée sous chaque bloc
         panel: '0 0 0 1px #DCE3E9',

@@ -2,6 +2,8 @@
 
 import { ArrowRight, CheckCircle2, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { Panel } from '@/components/ui/page';
 import { cn } from '@/lib/format';
 import { JOB_LABELS, type AdminOverview } from './admin-overview';
 import type { DashboardData } from './types';
@@ -89,7 +91,55 @@ export function sortActions(items: ActionItem[]) {
   return items.sort((x, y) => PRIORITY[x.priority].rank - PRIORITY[y.priority].rank || y.count - x.count);
 }
 
-export function ActionQueue({ items, readOnly = false }: { items: ActionItem[]; readOnly?: boolean }) {
+export function AdminActionQueue({ items, readOnly }: { items: ActionItem[]; readOnly: boolean }) {
+  const [filter, setFilter] = useState<Priority | 'all'>('all');
+  const open = items.filter((item) => item.count > 0);
+  const filters = [
+    { key: 'all', label: readOnly ? 'Tous' : 'Toutes' },
+    { key: 'critical', label: 'Critiques' },
+    { key: 'action', label: readOnly ? 'À surveiller' : 'À traiter' },
+    { key: 'follow', label: 'Suivi' },
+  ] as const;
+  const active = open.some((item) => item.priority === filter) ? filter : 'all';
+  return (
+    <Panel
+      title={
+        <span className="flex items-center text-[18px]">
+          {readOnly ? 'Points de vigilance' : 'Actions requises'}
+          <span className="tabular ml-2 rounded bg-action-50 px-2 py-0.5 text-sm text-action-700">{open.length}</span>
+        </span>
+      }
+      bodyClassName="p-0"
+    >
+      {open.length > 0 && (
+        <div role="group" aria-label="Filtrer par priorité" className="flex flex-wrap gap-x-3 px-4 sm:gap-x-5">
+          {filters.map(({ key, label }) => {
+            const count = key === 'all' ? open.length : open.filter((item) => item.priority === key).length;
+            return (
+              <button
+                type="button"
+                key={key}
+                aria-pressed={active === key}
+                disabled={!count}
+                onClick={() => setFilter(key)}
+                className="inline-flex items-center gap-1.5 border-b-2 border-transparent py-2.5 text-sm font-medium text-ink-muted hover:text-action disabled:text-ink-soft aria-pressed:border-action aria-pressed:text-action"
+              >
+                {label}
+                {key !== 'all' && <span className="tabular rounded bg-navy-50 px-1.5 text-xs">{count}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <ActionQueue items={active === 'all' ? items : items.filter((item) => !item.count || item.priority === active)} readOnly={readOnly} compact />
+      {!readOnly && (
+        <p className="px-4 py-2 text-xs text-ink-muted">Vos propres soumissions sont exclues des validations.</p>
+      )}
+    </Panel>
+  );
+}
+
+export function ActionQueue({ items, readOnly = false, compact = false }: { items: ActionItem[]; readOnly?: boolean; compact?: boolean }) {
   const open = items.filter((i) => i.count > 0);
   const clear = items.filter((i) => i.count === 0);
   return (
@@ -100,24 +150,26 @@ export function ActionQueue({ items, readOnly = false }: { items: ActionItem[]; 
         </p>
       ) : (
         // Deux colonnes sur grand écran : la file reste lisible sans allonger la page
-        <ol className="grid border-t border-line xl:grid-cols-2">
+        <ol className={cn('grid border-t border-line', !compact && 'xl:grid-cols-2')}>
           {open.map((it) => {
             const pr = PRIORITY[it.priority];
             return (
-              <li key={it.key} className="border-b border-line xl:odd:border-r">
-                <Link href={it.href} className="group relative flex items-center gap-4 py-3 pl-5 pr-4 hover:bg-action-50/70">
-                  <span className={cn('absolute inset-y-2 left-0 w-[3px] rounded-r', pr.rule)} aria-hidden />
-                  <span className="tabular w-10 shrink-0 text-right text-xl font-semibold text-navy">{it.count}</span>
+              <li key={it.key} className={cn('border-b border-line', !compact && 'xl:odd:border-r')}>
+                <Link href={it.href} className={cn('group relative flex items-center gap-4 py-3 pr-4 hover:bg-action-50/70', compact ? 'pl-4' : 'pl-5')}>
+                  {!compact && <span className={cn('absolute inset-y-2 left-0 w-[3px] rounded-r', pr.rule)} aria-hidden />}
+                  <span className={cn('tabular shrink-0 font-semibold', compact ? ['min-w-10 rounded-md px-1.5 text-center text-lg leading-10', pr.tag] : 'w-10 text-right text-xl text-navy')}>{it.count}</span>
                   <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
+                    <span className={cn('flex flex-wrap items-center gap-2', compact && 'sm:justify-between')}>
                       <span className="font-medium text-navy">{it.label}</span>
                       <span className={cn('rounded border px-1.5 text-2xs font-semibold leading-4', pr.tag)}>{readOnly && it.priority === 'action' ? 'À surveiller' : pr.label}</span>
                     </span>
-                    <span className="block text-xs text-ink-muted sm:truncate">{it.detail}</span>
+                    <span className={cn('block text-xs text-ink-muted', !compact && 'sm:truncate')}>{it.detail}</span>
                   </span>
-                  <span className="hidden items-center gap-1 text-sm font-medium text-action group-hover:underline sm:inline-flex">
-                    Ouvrir <ArrowRight className="h-4 w-4" aria-hidden />
-                  </span>
+                  {compact ? <ChevronRight className="h-4 w-4 shrink-0 text-ink-soft group-hover:text-action" aria-hidden /> : (
+                    <span className="hidden items-center gap-1 text-sm font-medium text-action group-hover:underline sm:inline-flex">
+                      Ouvrir <ArrowRight className="h-4 w-4" aria-hidden />
+                    </span>
+                  )}
                 </Link>
               </li>
             );

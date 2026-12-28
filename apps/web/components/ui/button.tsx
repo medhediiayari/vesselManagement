@@ -14,7 +14,7 @@ const VARIANTS: Record<Variant, string> = {
 };
 const SIZES: Record<Size, string> = {
   sm: 'h-8 px-3 text-sm gap-1.5',
-  md: 'h-9 px-4 text-base gap-2',
+  md: 'min-h-10 px-4 py-2 text-base gap-2',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -34,7 +34,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-md font-medium transition-colors disabled:cursor-not-allowed',
+        'inline-flex max-w-full shrink-0 items-center justify-center rounded-lg font-medium transition-colors disabled:cursor-not-allowed [&>svg]:shrink-0',
         VARIANTS[variant],
         SIZES[size],
         className,
@@ -59,7 +59,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        'inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted hover:bg-navy-50 hover:text-ink disabled:opacity-40',
+        'inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-action-50 hover:text-action disabled:opacity-40',
         className,
       )}
       {...rest}

@@ -16,8 +16,8 @@ function NavLink({ href, active, icon, children, count }: { href: string; active
       href={href}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-sm font-medium',
-        active ? 'border-action bg-action-50 text-navy' : 'border-line-strong bg-white text-ink hover:bg-canvas',
+        'inline-flex min-h-9 items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors',
+        active ? 'border-action bg-action text-white' : 'border-line bg-white text-ink-muted hover:bg-action-50 hover:text-action',
       )}
     >
       {icon}

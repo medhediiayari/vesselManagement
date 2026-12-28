@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
@@ -25,6 +26,7 @@ function LoginForm() {
   const qc = useQueryClient();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,34 +49,47 @@ function LoginForm() {
   return (
     <>
       <h1 className="text-xl font-semibold">Connexion</h1>
-      <p className="mt-1 text-sm text-ink-muted">Utilisez votre identifiant ou votre adresse e-mail professionnelle.</p>
-      <form onSubmit={submit} className="mt-6 space-y-4" noValidate>
+      <p className="mt-2 text-ink-muted">Utilisez votre identifiant ou votre adresse e-mail professionnelle.</p>
+      <form onSubmit={submit} className="mt-8 space-y-5" noValidate>
         <TextField
           label="Identifiant ou e-mail"
+          placeholder="Identifiant ou e-mail"
           autoComplete="username"
           value={identifier}
           onChange={(e) => setIdentifier(e.target.value)}
           required
           autoFocus
         />
-        <TextField
-          label="Mot de passe"
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <div className="relative">
+          <TextField
+            label="Mot de passe"
+            type={visible ? 'text' : 'password'}
+            placeholder="Votre mot de passe"
+            className="[&_input]:pr-12"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <button
+            type="button"
+            onClick={() => setVisible(!visible)}
+            aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+            className="absolute bottom-1 right-1 grid h-10 w-10 place-items-center rounded-lg text-ink-muted hover:bg-action-50 hover:text-action"
+          >
+            {visible ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
+          </button>
+        </div>
         {error && (
           <div role="alert" className="rounded-md border border-danger-line bg-danger-bg px-3 py-2 text-sm text-danger">
             {error}
           </div>
         )}
         <Button type="submit" className="w-full" loading={busy} disabled={!identifier || !password}>
-          Se connecter
+          Se connecter {!busy && <ArrowRight className="h-4 w-4" aria-hidden />}
         </Button>
       </form>
-      <p className="mt-4 text-sm">
+      <p className="mt-5 text-center font-medium">
         <Link href="/forgot-password" className="text-action hover:underline">
           Mot de passe oublié ?
         </Link>

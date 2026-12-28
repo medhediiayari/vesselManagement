@@ -321,7 +321,7 @@ export function NoonReportView({ report, refetch }: { report: NoonReportDetail; 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0">
           {mode !== 'readonly' && (
-            <div className="sticky top-14 z-20 -mx-1 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/95 px-3 py-2 shadow-panel backdrop-blur">
+            <div className="sticky top-16 z-20 -mx-1 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/95 px-3 py-2 shadow-panel backdrop-blur">
               {mode === 'autosave' ? (
                 <SaveIndicator status={draft.status} lastSavedAt={draft.lastSavedAt} onRetry={draft.retry} />
               ) : (

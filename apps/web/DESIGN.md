@@ -123,7 +123,7 @@ rounded:
   DEFAULT: "4px"
   md: "6px"
   lg: "8px"
-  xl: "10px"
+  xl: "12px"
   full: "9999px"
 spacing:
   "1": "4px"
@@ -138,45 +138,45 @@ components:
     backgroundColor: "{colors.action}"
     textColor: "{colors.surface}"
     typography: "{typography.label-lg}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "0 16px"
-    height: "36px"
+    height: "40px"
   button-primary-hover:
     backgroundColor: "{colors.action-700}"
   button-navy:
     backgroundColor: "{colors.navy}"
     textColor: "{colors.surface}"
     typography: "{typography.label-lg}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "0 16px"
-    height: "36px"
+    height: "40px"
   button-navy-hover:
     backgroundColor: "{colors.navy-700}"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.label-lg}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "0 16px"
-    height: "36px"
+    height: "40px"
   button-secondary-hover:
     backgroundColor: "{colors.surface-sunken}"
   button-ghost:
     backgroundColor: "transparent"
     textColor: "{colors.ink}"
     typography: "{typography.label-lg}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "0 16px"
-    height: "36px"
+    height: "40px"
   button-ghost-hover:
     backgroundColor: "{colors.navy-50}"
   button-danger:
     backgroundColor: "{colors.danger}"
     textColor: "{colors.surface}"
     typography: "{typography.label-lg}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "0 16px"
-    height: "36px"
+    height: "40px"
   button-danger-hover:
     backgroundColor: "#912018"
   button-sm:
@@ -187,63 +187,63 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     typography: "{typography.body}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.lg}"
     padding: "0 12px"
-    height: "36px"
+    height: "40px"
   input-disabled:
     backgroundColor: "{colors.neutral-bg}"
   field-label:
-    textColor: "{colors.ink}"
+    textColor: "{colors.navy}"
     typography: "{typography.label}"
   status-tag-ok:
     backgroundColor: "{colors.ok-bg}"
     textColor: "{colors.ok}"
     typography: "{typography.tag}"
-    rounded: "{rounded.DEFAULT}"
-    padding: "1px 6px"
+    rounded: "{rounded.md}"
+    padding: "2px 8px"
   status-tag-warn:
     backgroundColor: "{colors.warn-bg}"
     textColor: "{colors.warn}"
     typography: "{typography.tag}"
-    rounded: "{rounded.DEFAULT}"
-    padding: "1px 6px"
+    rounded: "{rounded.md}"
+    padding: "2px 8px"
   status-tag-danger:
     backgroundColor: "{colors.danger-bg}"
     textColor: "{colors.danger}"
     typography: "{typography.tag}"
-    rounded: "{rounded.DEFAULT}"
-    padding: "1px 6px"
+    rounded: "{rounded.md}"
+    padding: "2px 8px"
   status-tag-info:
     backgroundColor: "{colors.info-bg}"
     textColor: "{colors.info}"
     typography: "{typography.tag}"
-    rounded: "{rounded.DEFAULT}"
-    padding: "1px 6px"
+    rounded: "{rounded.md}"
+    padding: "2px 8px"
   status-tag-neutral:
     backgroundColor: "{colors.neutral-bg}"
     textColor: "{colors.neutral}"
     typography: "{typography.tag}"
-    rounded: "{rounded.DEFAULT}"
-    padding: "1px 6px"
+    rounded: "{rounded.md}"
+    padding: "2px 8px"
   panel:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.xl}"
     padding: "16px"
   panel-header:
-    backgroundColor: "{colors.surface-sunken}"
+    backgroundColor: "{colors.surface}"
     textColor: "{colors.navy}"
-    typography: "{typography.title-sm}"
-    padding: "8px 16px"
-    height: "48px"
+    typography: "{typography.title}"
+    padding: "12px 16px"
+    height: "56px"
   table-head:
-    backgroundColor: "{colors.surface-sunken}"
-    textColor: "{colors.ink-muted}"
+    backgroundColor: "{colors.navy-50}"
+    textColor: "{colors.navy-700}"
     typography: "{typography.column-head}"
-    padding: "8px 12px"
+    padding: "12px"
   table-cell:
     textColor: "{colors.ink}"
     typography: "{typography.body-sm}"
-    padding: "10px 12px"
+    padding: "12px"
   table-row-selected:
     backgroundColor: "{colors.action-50}"
   register-row:
@@ -251,30 +251,31 @@ components:
     typography: "{typography.body-sm}"
     padding: "8px 0"
   sidebar:
-    backgroundColor: "{colors.navy-950}"
-    textColor: "{colors.surface}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.navy}"
     width: "248px"
   sidebar-item:
-    textColor: "rgba(255,255,255,0.70)"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.DEFAULT}"
-    padding: "7px 8px"
+    textColor: "{colors.ink-muted}"
+    typography: "{typography.label-lg}"
+    rounded: "{rounded.lg}"
+    padding: "10px 12px"
   sidebar-item-active:
-    backgroundColor: "rgba(255,255,255,0.09)"
+    backgroundColor: "{colors.action}"
     textColor: "{colors.surface}"
   topbar:
     backgroundColor: "{colors.surface}"
-    height: "56px"
+    height: "64px"
     padding: "0 24px"
   tab:
     textColor: "{colors.ink-muted}"
     typography: "{typography.label}"
     padding: "8px 12px"
   tab-active:
-    textColor: "{colors.navy}"
+    backgroundColor: "{colors.action-50}"
+    textColor: "{colors.action-700}"
   dialog:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.lg}"
+    rounded: "{rounded.xl}"
     width: "576px"
   dialog-footer:
     backgroundColor: "{colors.surface-sunken}"
@@ -283,7 +284,7 @@ components:
     backgroundColor: "#081828"
     textColor: "{colors.surface}"
     rounded: "{rounded.xl}"
-    padding: "24px 20px 20px"
+    padding: "24px 28px"
 ---
 
 # Design System: AMC — Plateforme maritime
@@ -294,31 +295,30 @@ components:
 
 AMC reads like a well-kept ship's logbook: every page ruled, every entry dated, every reference copied exactly, nothing written for effect. It is an operations tool used ashore and on board by masters, chief engineers, superintendents, the CSO and purchasing staff. The interface exists so that a reader can answer, at a glance, *which vessel, which document, which deadline, who acts next*. Its tone is factual, ruled and unhurried. Older code comments call the direction « Passerelle » (the bridge); the vocabulary is compatible. The bridge is where the logbook is kept, which is why the top bar carries a UTC and ship's-time watch clock and the dashboard opens on a view from the bridge at dusk.
 
-Density is deliberate. Tables run compact (13px text, 10px row padding) because comparison across rows is the work. Forms and dialogs breathe more because entry errors are costly. Surfaces are flat white sheets on a pale canvas, outlined by a 1px hairline rather than lifted by shadow. Structure comes from rules: the ruled bottom border under every page header, ruled table rows, the 2px left rule of an instrument reading, the 3px top rule of a dialog. Business references (IMO numbers, PR/BC numbers, voyages, certificates) are set in IBM Plex Mono as they appear on ship's papers. The UI is entirely in French and keeps the trade acronyms (PR, RFQ, BC, BL, CSO, IMO, Charter Party, Noon Report).
+Tables use 13px text, 12px vertical padding on lists and 10px on embedded tables. Surfaces are flat white sheets on a pale canvas, outlined by a 1px hairline. Business references use IBM Plex Mono. The UI is in French and keeps the trade acronyms (PR, RFQ, BC, BL, CSO, IMO, Charter Party, Noon Report).
 
-Decoration is rationed to one motif per context. The authentication screen carries a faint chart graticule. The dashboard hero carries the dusk sea scene. Every other screen is plain paper. Motion is functional only: colour transitions on hover, a spinner inside a busy button, a pulse on loading skeletons. Nothing enters with an animation, and `prefers-reduced-motion` collapses all transitions to zero. The system explicitly rejects generic SaaS dashboards: mosaics of identical rounded cards, grey drop shadows under every block, empty gradients, repeated anchor icons, a marketing hero inside the tool, colour-only statuses.
+The authentication screens share the administrative dashboard’s cargo illustration. It fills the left panel on desktop and becomes a compact brand header below 1024px. The operational dashboard keeps the dusk scene. Other screens use the module icon or record identity in the page header. Motion is functional only and respects `prefers-reduced-motion`.
 
 **Key Characteristics:**
 - Flat, hairline-ruled white surfaces on a cool canvas (#F3F6F8); shadows only on floating layers.
 - One action colour (Ledger Ocean) for everything you can press or follow.
 - Every status is a text label plus icon, colour only reinforces it.
 - References in IBM Plex Mono; all figures tabular and right-aligned in columns.
-- Tight corners: 4px tags, 6px controls, 8px panels. No pills.
-- Navy chrome (sidebar, dashboard hero, dialog top rule) frames white working paper.
-- One decorative motif per context: graticule at login, dusk scene on the dashboard, none elsewhere.
+- Rounded corners: 6px tags, 8px controls, 12px panels.
+- White navigation, navy headings, ocean selection and focus states.
 
 ## Colors
 
 A cool, low-chroma maritime palette: deep navy structure, a single ocean-teal action colour, a brighter teal used only as a thin mark, and five labelled status triplets.
 
 ### Primary
-- **Ledger Ocean** (`action`): the only interactive colour. Primary buttons, links, the focus outline, focused input borders, the active tab underline, the selected-row marker, notification counts. Hover deepens to **Deep Ledger Ocean** (`action-700`). The pale tints (`action-100`, `action-50`) mark hover and selection in tables, registers and active tab counters. 6.2:1 on white.
+- **Ledger Ocean** (`action`): primary buttons, links, focus outlines, active navigation and selected-row markers. Pale tints (`action-100`, `action-50`) mark hover and selection in tables, registers and tabs.
 
 ### Secondary
-- **Logbook Ink** (`navy`): structure and authority. Headings (h1–h3 default to it), panel and dialog titles, figures in registers and tiles, the dialog top rule, the AMC monogram, the theme colour. `navy-950` (**Night Watch Navy**) is the sidebar and the auth panel; `navy-700` is the hover of the navy button; `navy-600` is icon tint in empty states; `navy-100`/`navy-50` are quiet hover fills for ghost controls and skeleton blocks. Overlays use `navy` at 40–50% opacity.
+- **Logbook Ink** (`navy`): headings, panel and dialog titles, figures, monogram and theme colour. `navy-950` is the overlay tint; `navy-700` on `navy-50` identifies table headings.
 
 ### Tertiary
-- **Waterline Teal** (`teal`): the brand mark. The waterline under the AMC monogram, the 3px active marker and active icon in the sidebar, the short rule on the login panel, the dashboard hero eyebrow (`teal-100`). On light surfaces, teal text is always `teal-700` on `teal-50`/`teal-100` (5.4:1).
+- **Waterline Teal** (`teal`): the waterline under the AMC monogram, the short rule on the login panel and the dashboard eyebrow (`teal-100`).
 
 ### Neutral
 - **Chart Room Canvas** (`canvas`): the application background behind every sheet.
@@ -362,7 +362,7 @@ The scale is set in px and runs small on purpose: 13px is the workhorse, used mo
 - **Label** (500, 13px/20px): field labels, sm buttons, tabs.
 - **Caption / Tag / Column Head** (12px/16px at 400 / 500 / 600): hints and metadata / status tags / table column heads.
 - **Overline** (600, 11px/14px, 0.08em, uppercase): sidebar group names, the « Périmètre » block, the dashboard hero eyebrow (0.1em), key/value terms on the vessel sheet.
-- **Figure** (600, 26px/32px, tabular): dashboard hero indicators. Legacy KPI tiles use 24px/28px.
+- **Figure** (600, 26px/32px, tabular): dashboard indicators on the white strip below the scene. Legacy KPI tiles use 24px/28px.
 - **Ref** (IBM Plex Mono 400, 0.93em, -0.025em, tabular): business references via the `.ref` class.
 
 ### Named Rules
@@ -374,9 +374,9 @@ The scale is set in px and runs small on purpose: 13px is the workhorse, used mo
 
 ## Layout
 
-The app shell is a fixed 248px Night Watch Navy sidebar on the left from 1024px (`lg`) up, replaced below that by a 264px drawer over a navy scrim. A sticky 56px white top bar holds, left to right: the menu button (mobile), the vessel picker, global search (from 768px), and pushed right the watch clock (from 1280px), notifications and the account menu. Content sits on the canvas with 16px side padding (24px from `lg`) and 24px vertical padding.
+The fixed 248px white sidebar becomes a focus-trapped drawer (304px maximum) below 1024px. The sticky 64px top bar contains global search (in the drawer below 768px), vessel picker, watch clock (from 1280px), notifications and the account menu. Content has 16px side padding (24px from `lg`) and 24px vertical padding.
 
-Pages follow fixed sequences. A **list page** is: page header (breadcrumb, h1, description, meta tags, actions on the right, a 1px rule beneath, 20px gap), then the filter bar (a white ruled strip, 12px padding, controls bottom-aligned with 8px gaps), then the table, then cursor pagination (« Charger plus »). A **detail page** is: header with identity and status, then the next actor and actions, then panels of business content, linked documents, and history. Detail fields use `DefinitionGrid`: 12px muted term over 13px medium value, 2 to 4 columns from 640px.
+List pages use a header (breadcrumb, module icon, h1, description, meta tags, actions), white filter bar (16px padding, 12px gaps), table and cursor pagination. Detail pages use record identity and status, actions, panels, linked documents and history. Detail fields use `DefinitionGrid`.
 
 Spacing is Tailwind's 4px grid, used in a tight rhythm: 4–6px inside tags and between icon and label, 8px between controls (the most common gap), 12px for cell and control padding, 16px panel padding and dense section gaps, 20px between page sections. Every `.grid` defaults to `minmax(0, 1fr)` tracks so a truncated label or a wide table can never widen the page on mobile.
 
@@ -397,18 +397,18 @@ The system is flat. Depth at rest is expressed by a 1px hairline ring (`box-shad
 
 ## Shapes
 
-Corners are tight and functional, like printed forms. 4px on status tags and small marks, 6px on buttons, inputs, menu items and icon buttons, 8px on panels, dialogs, the filter bar and KPI tiles. The dashboard hero alone takes 10px. Full rounding is reserved for things that are naturally round: avatars, unread counters, status dots on the expiry horizon, the empty-state icon disc.
+Use `rounded-md` on status tags, `rounded-lg` on controls and `rounded-xl` on panels, dialogs, the filter bar and KPI tiles.
 
-Rules do the structural work: the 1px rule under the page header, ruled table rows, the 2px left rule of a gauge reading, the 2px ocean underline of the active tab, the 3px inset ocean bar on a selected row's first cell, the 3px navy top rule of a dialog, and the 3px teal bar beside the active sidebar link.
+Rules separate table rows, form sections and dialog footers. A 3px inset ocean bar marks a selected row.
 
 ### Named Rules
-**The No-Pill Rule.** Status tags are 4px-cornered rectangles with a 1px tinted border, like a stamp in a register, never rounded pills.
+**The No-Pill Rule.** Status tags are rectangles with a 1px tinted border, never rounded pills.
 
 ## Components
 
 ### Buttons
 Plain and decisive: a solid block of colour, a medium-weight label, no gradient, no shadow.
-- **Shape:** gently squared (6px), 36px tall at `md` (16px side padding, 14px/500 text) and 32px at `sm` (12px padding, 13px text). Icon gap 8px (`md`) / 6px (`sm`).
+- **Shape:** 8px corners, 40px minimum height at `md` and 32px at `sm`. Icon gap 8px (`md`) / 6px (`sm`).
 - **Primary:** Ledger Ocean with white text, hovering to Deep Ledger Ocean. One primary per action group.
 - **Navy:** Logbook Ink with white text, for structural commands that are not the main flow action.
 - **Secondary:** white with a strong-hairline border and ink text, hovering to sunken paper; the default for « Annuler » and secondary actions.
@@ -418,21 +418,21 @@ Plain and decisive: a solid block of colour, a medium-weight label, no gradient,
 - **Icon button:** 32px square, 6px corners, muted icon that turns ink on a navy-50 hover; it always carries an `aria-label` and a tooltip `title`.
 
 ### Status Tags (chips)
-- **Style:** 4px corners, 1px border in the tone's `-line` colour, tone background, tone foreground, 12px/500 label, 1px × 6px padding, a 14px leading icon (check / triangle / cross / clock), truncation with `title` when space runs out.
+- **Style:** 6px corners, 1px tinted border, 12px/500 label, 2px × 8px padding, 14px leading icon (check / triangle / cross / clock).
 - **Tones:** ok, warn, danger, info, neutral for statuses; navy and teal for neutral categorisation (roles, scopes). Certificate validity adds infinity (unlimited) and question mark (unknown expiry). Unknown expiry is never shown as unlimited.
 - **Use:** secondary to text. The page still states the status and next action in words; tags never replace a quantity or a reconciliation figure.
 
 ### Panels (cards / containers)
-- **Corner Style:** 8px.
+- **Corner Style:** 12px.
 - **Background:** white paper on canvas.
 - **Shadow Strategy:** the hairline ring only (see Elevation).
-- **Header:** optional 48px band in sunken paper with a hairline beneath, 15px semibold navy title on the left, actions on the right.
+- **Header:** optional white band (56px minimum), 16px semibold navy title and wrapping actions.
 - **Internal Padding:** 16px.
 - **Dashboard card:** same surface, but the title sits directly on white (14px top padding) with an ocean « Voir tout › » link whose accessible name says which list it opens.
 
 ### Inputs / Fields
-- **Style:** 36px tall, white, 1px strong-hairline border, 6px corners, 12px side padding, 14px ink text, faint-ink placeholder. Textareas grow from 84px.
-- **Label:** 13px/500 ink above the field (4px gap); a required field adds a red asterisk.
+- **Style:** 40px tall (48px on auth screens), white, 1px strong-hairline border, 8px corners, 14px ink text.
+- **Label:** 13px/500 navy above the field (6px gap); a required field adds a red asterisk.
 - **Focus:** border turns Ledger Ocean with a 2px `action-100` ring; no glow.
 - **Error:** `aria-invalid` turns the border Signal Red with a `danger-bg` ring; a 12px semibold red message replaces the hint below (`role="alert"`).
 - **Disabled:** neutral-bg fill and not-allowed cursor.
@@ -440,13 +440,13 @@ Plain and decisive: a solid block of colour, a medium-weight label, no gradient,
 - **Focus outline (global):** every focusable element shows a 2px solid Ledger Ocean outline, offset 2px, with 4px corners (WCAG 2.4.7 / 2.4.11).
 
 ### Navigation
-- **Sidebar:** Night Watch Navy, 248px. At the top, a 56px brand block (AMC monogram, « Africa Marine Company », « Exploitation de flotte »). Links are grouped under 11px uppercase overlines (Pilotage, Flotte & équipages, Conformité, Achats, Opérations, Administration) and filtered by permission. Links are 13.5px, white at 70% with icons at 50%. Hover gives a 5% white fill. Active gives a 9% white fill, full white medium text, a teal icon and a 3px teal bar at the left edge. A footer block states the user's vessel scope (« Toute la flotte » / « Navires affectés » · n navires).
-- **Top bar:** white, 56px, a hairline beneath, sticky.
-- **Tabs:** a hairline-ruled strip, 13px/500 muted labels, a 2px Ledger Ocean underline and navy text when active; an optional count chip (navy-50, turning action-100/action-700 when active). Scrolls horizontally with no visible scrollbar.
-- **Breadcrumb:** 12px muted, chevron separators, links turning ocean on hover, current page in ink.
+- **Sidebar:** a 64px brand block, collapsible permission-filtered link groups and the vessel scope footer. Links use 14px text and 18px icons, with white on ocean for the current page.
+- **Top bar:** white, 64px, a hairline beneath, sticky.
+- **Tabs:** scrollable white strip, 13px/500 muted labels, active tab on a pale ocean fill.
+- **Breadcrumb:** 13px muted, chevron separators, current page in ink.
 
 ### Data Table (signature: the ruled register)
-The core reading surface of the product. Full-width, collapsed spacing, 13px text. Column heads are sticky, on sunken paper, 12px semibold muted, with a strong hairline beneath. Rows are ruled with a hairline, have 10px × 12px cells, and are vertically centred. Hover tints the row `action-50` at 70%. A selected row takes a full `action-50` fill and a 3px inset Ledger Ocean bar on its first cell. Optional group headers gather rows (e.g. orders by Purchase Request). Loading shows skeleton bars, errors show the error state with a retry, and pagination is cursor-based.
+Full-width, 13px text, sticky navy-on-tint column headings and vertically centred rows. Hover tints the row `action-50` at 70%. Selection and keyboard focus use the full tint. Optional headers group rows. Loading shows skeleton bars, errors offer retry, and pagination is cursor-based.
 
 ### Register (signature)
 The logbook's tally sheet, replacing tile mosaics for numeric summaries. It is a ruled list (hairline above, between and below) of label / value rows. The value is 15px semibold tabular, right-aligned, toned by severity (danger / warn / info / ok / navy) and grey when zero. A chevron marks a row that links to the filtered list; the hover gives an `action-50` fill.
@@ -455,7 +455,7 @@ The logbook's tally sheet, replacing tile mosaics for numeric summaries. It is a
 A value marked by a 2px strong-hairline rule on its left (12px indent, 2px vertical padding), with no card and no shadow. When it is a link or a button, the rule turns Ledger Ocean on hover over an `action-50` wash. Use it for small sets of readings beside other content.
 
 ### Dialogs
-White, 8px corners, a 3px Logbook Ink top rule, pop shadow over a 40% navy scrim. Width 448 / 576 / 768 / 1152px (sm–xl), capped at 90vh with an internal scroll. Header: 16px semibold navy title and muted description above a hairline, close button top right. Footer: sunken paper, right-aligned actions. Confirmations of sensitive actions state « Cette action est journalisée ». When a reason is required, a mandatory « Motif » field (minimum 3 characters) is « conservé dans le journal d'audit ».
+White, 12px corners, pop shadow over a blurred navy scrim. Width 448 / 576 / 768 / 1152px (sm–xl), capped at 92dvh with internal scrolling. Header: 20px semibold title and muted description. Footer: right-aligned actions that wrap on narrow screens. Sensitive actions retain the logging notice and required reason where applicable.
 
 ### Empty, error and forbidden states
 Centred, 48px vertical padding: a navy-50 disc holding a 20px navy-600 icon, a semibold navy title, a muted description capped at `max-w-md`, and an optional action. Error states keep the API request reference in faint ink. Forbidden states never reveal that a resource exists.
@@ -467,7 +467,12 @@ A sunken, hairline-bordered capsule in the top bar (from 1280px) reading `UTC hh
 Certificates plotted on an axis from D-30 to D+90 like ports of call on a route. Tinted bands mark the expired zone (danger-bg) and the 30-day zone (warn-bg). A navy « Aujourd'hui » line runs through the axis. Markers are 14px dots with a white border and a tinted ring, each one a link with a full `aria-label` and a navy tooltip. A priority list beside it is the accessible alternative.
 
 ### Dashboard Hero (signature, dashboard only)
-The one illustrated surface in the product (`FleetHero`). It is a deep-sea band (#081828, 10px corners) with a dusk scene: an inline SVG of a bulk carrier on the horizon, sky and sea gradients from navy through dusk violet, and an amber sun glow and reflection. The scene is `aria-hidden` and anchored right so the ship keeps its scale, while a CSS gradient (`SKY_SEA`) extends sky and sea to the left. Readability veils darken the text side and the foot of the band. On the left sit an 11px teal-100 eyebrow (« Tableau de bord »), the 30px white greeting, and a context and freshness line. Along the foot runs a row of key indicators, each with a 24px line icon, a 26px semibold tabular figure, a 14px label and a 12px sub-line in white 70% or an on-navy status tint. Each indicator links to its list. They wrap into 2 or 3 columns and become a single row ruled by 15% white dividers from 1440px. No figure is shown until it has loaded. (`SituationStrip`, a navy band with a teal top rule, exists in `components/dashboard/` but is not used by any page.)
+`FleetHero` frames the greeting, vessel scope and data timestamp against an inline, right-aligned dusk scene. On phones the ship sits below the text. The white strip below the scene uses hairline dividers, 18px ocean icons, 13px labels, navy figures and 12px supporting text. Indicators link to their lists when permitted. They wrap into two or three columns, then share a single row from 1280px. No figure is shown until it has loaded.
+
+### Administration on the dashboard
+The admin landing page uses a white sidebar with the Administration group immediately after Pilotage. The timestamp and « Actualiser » button sit beside the page title. Instead of the dusk scene, `AdminFleet` pairs a fleet summary with « Suivi opérationnel ». The cargo ship and contour lines are decorative, not live position data. The crew, voyage and vessel links follow the current scope.
+
+The console sits beside the priority queue above the charts. Below 1280px the console comes first. Each permitted section shows its status, summary and destination; expand it for the underlying register. The queue filters count open categories, not individual records. The count on each row is the number of records, and the disclosure for up-to-date categories stays independent of the filter.
 
 ### KPI Tiles (legacy)
 Tinted 44px icon squares with a label, a 24px navy figure and a sub-line, on hairline tiles. They are kept only as a row of toggle filters (`aria-pressed`, 2px ocean ring when active) above a list. For numeric summaries, use the Register.

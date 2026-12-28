@@ -41,7 +41,7 @@ export function Badge({
       title={title}
       className={cn(
         // Étiquette rectangulaire (registre / document de bord) plutôt que pastille SaaS
-        'inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded border px-1.5 py-px text-xs font-medium',
+        'inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-medium',
         TONES[tone],
         className,
       )}

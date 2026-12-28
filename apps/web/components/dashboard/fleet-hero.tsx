@@ -1,8 +1,9 @@
-import type { LucideIcon } from 'lucide-react';
+import { ArrowUpRight, CalendarDays, ChevronRight, ScanLine, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/format';
 import { Skeleton } from '@/components/ui/states';
+import { CargoScene } from './cargo-scene';
 
 export interface HeroKpi {
   key: string;
@@ -18,11 +19,10 @@ export interface HeroKpi {
 /** Mêmes dégradés que la scène (horizon à 214/320 = 66,9 %) pour un raccord invisible à gauche du SVG. */
 export const SKY_SEA = 'linear-gradient(180deg,#0B1F33 0%,#1C3A56 36.8%,#5E5363 66.9%,#1A3B57 66.9%,#081828 100%)';
 
-// Teintes éclaircies pour le fond marine (contraste AA sur #0B1F33)
 const TONE: Record<NonNullable<HeroKpi['tone']>, string> = {
-  warn: 'text-[#F8C77E]',
-  danger: 'text-[#FFA197]',
-  ok: 'text-[#86DDB8]',
+  warn: 'text-warn',
+  danger: 'text-danger',
+  ok: 'text-ok',
 };
 
 /**
@@ -116,10 +116,92 @@ export function SeaScene({ className }: { className?: string }) {
   );
 }
 
-/**
- * Bandeau d'accueil du tableau de bord : contexte (utilisateur, périmètre, fraîcheur des données) et
- * indicateurs-clés réels, chacun menant à sa liste. Aucun chiffre n'est affiché tant qu'il n'est pas chargé.
- */
+export function AdminFleet({ scope, context, kpis, loading }: {
+  scope: string;
+  context: ReactNode;
+  kpis: HeroKpi[];
+  loading: boolean;
+}) {
+  const fleet = kpis.filter((k) => ['vessels', 'crew', 'voyages'].includes(k.key));
+  const monitoring = kpis.filter((k) => !fleet.includes(k));
+  if (loading) {
+    return (
+      <div role="status" className="grid gap-5 xl:grid-cols-[3fr_2fr]">
+        <span className="sr-only">Chargement des indicateurs…</span>
+        <Skeleton className="h-72 rounded-xl bg-navy-100" />
+        <Skeleton className="h-72 rounded-xl" />
+      </div>
+    );
+  }
+  return (
+    <div className={cn('grid gap-5', monitoring.length > 0 && 'xl:grid-cols-[minmax(0,3fr)_minmax(380px,2fr)]')}>
+      <section aria-label="Vue de la flotte" className="relative isolate flex min-w-0 flex-col overflow-hidden rounded-xl bg-[#092f49] text-white">
+        <div className="relative flex min-h-[182px] flex-1 flex-col justify-center px-5 py-6 sm:px-7">
+          <div className="absolute inset-y-0 right-0 -z-10 w-full overflow-hidden">
+            <CargoScene className="pointer-events-none absolute right-0 top-0 h-full w-auto max-w-none max-[480px]:h-[75%]" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#092f49] via-[#092f49]/80 to-transparent sm:via-[#092f49]/25" />
+            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[#092f49] from-50% min-[481px]:hidden" />
+          </div>
+          <p className="flex items-center gap-2 text-2xs font-semibold uppercase tracking-[0.14em] text-teal-100">
+            <ScanLine className="h-4 w-4" aria-hidden /> Périmètre
+          </p>
+          <h2 className="mt-2 max-w-[72%] break-words text-xl font-semibold leading-tight text-white sm:max-w-[58%] sm:text-[34px]">{scope}</h2>
+          <div className="mt-3 max-w-[70%] text-sm text-white/90">{context}</div>
+        </div>
+        <ul className="flex divide-x divide-white/15 border-t border-white/15 bg-navy-950/60 py-4" aria-label="Indicateurs de la flotte">
+          {fleet.map(({ key, label, value, icon: Icon, href, sub, tone }) => {
+            const body = (
+              <span className="block px-2 [overflow-wrap:anywhere] sm:px-5">
+                <span className="flex items-center gap-2">
+                  <Icon className="h-5 w-5 shrink-0 text-teal-100" aria-hidden />
+                  <span className="tabular text-xl font-semibold">{value}</span>
+                  {href && <ArrowUpRight className="ml-auto hidden h-4 w-4 text-white/60 group-hover:text-white sm:block" aria-hidden />}
+                </span>
+                <span className="mt-1 block text-sm font-medium">{label}</span>
+                <span className={cn('mt-0.5 block text-xs', tone === 'warn' ? 'text-[#F8C77E]' : 'text-white/70')}>{sub}</span>
+              </span>
+            );
+            return (
+              <li key={key} className="min-w-0 flex-1">
+                {href ? <Link href={href} className="group block h-full hover:underline focus-visible:-outline-offset-2 focus-visible:outline-white">{body}</Link> : body}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+      {monitoring.length > 0 && (
+        <section className="panel flex flex-col rounded-xl px-5 pb-1 pt-5">
+          <h2 className="text-[18px] font-semibold">Suivi opérationnel</h2>
+          <ul className="flex flex-1 flex-col divide-y divide-line">
+            {monitoring.map(({ key, label, value, icon: Icon, href, sub, tone }) => {
+              const body = (
+                <>
+                  <span className={cn('grid h-11 w-11 shrink-0 place-items-center rounded-lg', tone === 'danger' ? 'bg-danger-bg text-danger' : tone === 'warn' ? 'bg-warn-bg text-warn' : 'bg-action-50 text-action')}>
+                    <Icon className="h-[22px] w-[22px]" aria-hidden />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-navy group-hover:text-action">{label}</span>
+                    <span className={cn('mt-0.5 block text-sm', tone ? TONE[tone] : 'text-ink-muted')}>{sub}</span>
+                  </span>
+                  <span className="tabular text-[26px] font-semibold text-navy">{value}</span>
+                  {href && <ChevronRight className="h-4 w-4 text-ink-soft group-hover:text-action" aria-hidden />}
+                </>
+              );
+              return (
+                <li key={key} className="flex flex-1">
+                  {href ? (
+                    <Link href={href} className="group -mx-2 flex flex-1 items-center gap-3 rounded-lg px-2 py-3 hover:bg-surface-sunken">{body}</Link>
+                  ) : <div className="flex flex-1 items-center gap-3 py-3">{body}</div>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
 export function FleetHero({
   greeting,
   context,
@@ -135,63 +217,58 @@ export function FleetHero({
   loading?: boolean;
 }) {
   return (
-    <section aria-labelledby="dashboard-title" className="relative isolate overflow-hidden rounded-xl bg-[#081828] text-white">
-      {/* Scène limitée à la zone au-dessus des indicateurs (3, 2 ou 1 rangée selon la largeur), qui reposent sur la bande « mer » */}
-      <div
-        className="absolute inset-x-0 top-0 -z-10 h-[calc(100%-14rem)] sm:h-[calc(100%-9.5rem)] min-[1440px]:h-[calc(100%-4.5rem)]"
-        style={{ background: SKY_SEA }}
-        aria-hidden
-      >
-        <SeaScene className="absolute right-0 top-0 aspect-[9/2] h-full w-auto max-w-none" />
-      </div>
-      {/* Voiles de lisibilité : texte à gauche, indicateurs en pied de bandeau */}
-      <div className="absolute inset-0 -z-10 bg-navy-950/75 md:bg-transparent md:bg-[linear-gradient(90deg,rgba(11,31,51,0.85)_0%,rgba(11,31,51,0.6)_40%,rgba(11,31,51,0)_70%)]" aria-hidden />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-t from-navy-950/95 via-navy-950/60 to-transparent" aria-hidden />
-
-      <div className="px-5 pb-5 pt-6 lg:px-8 lg:pt-7 min-[1440px]:pt-8">
-        {/* Texte à gauche uniquement : la droite du bandeau reste à l'illustration */}
-        <div className="min-w-0 max-w-2xl">
-          <p className="text-2xs font-semibold uppercase tracking-[0.1em] text-teal-100/80">Tableau de bord</p>
-          <h1 id="dashboard-title" className="mt-1 text-2xl font-semibold text-white">
+    <section aria-labelledby="dashboard-title" className="panel overflow-hidden rounded-xl">
+      <div className="relative isolate bg-navy-950 px-4 pb-20 pt-5 text-white sm:px-7 md:py-6">
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-24 overflow-hidden min-[380px]:h-28 md:h-full" style={{ background: SKY_SEA }} aria-hidden>
+          <SeaScene className="absolute bottom-0 right-0 aspect-[9/2] h-full w-auto max-w-none" />
+        </div>
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,transparent_42px,#0B1F33_96px)] md:bg-[linear-gradient(90deg,#0B1F33_0%,rgba(11,31,51,0.85)_38%,transparent_75%)]" aria-hidden />
+        <div className="max-w-2xl">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-2xs font-semibold uppercase tracking-[0.08em] text-teal-100 sm:gap-x-4">
+            <span className="inline-flex items-center gap-2"><span className="hidden h-0.5 w-6 bg-teal sm:block" />Tableau de bord</span>
+          </div>
+          <h1 id="dashboard-title" className="mt-1.5 text-xl font-semibold text-white sm:text-2xl">
             {greeting}
           </h1>
-          <div className="mt-1 text-sm text-white/80">{context}</div>
-          {meta && <div className="mt-1 text-xs text-white/60">{meta}</div>}
+          <div className="mt-1 text-white/90">{context}</div>
+          {meta && (
+            <div className="mt-3 flex items-start gap-1.5 text-xs text-white/80">
+              <CalendarDays className="h-4 w-4 shrink-0" aria-hidden />
+              <span>{meta}</span>
+            </div>
+          )}
         </div>
-
-        <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3 min-[1440px]:mt-8 min-[1440px]:flex min-[1440px]:gap-0" aria-label="Indicateurs clés">
-          {loading
-            ? Array.from({ length: 6 }).map((_, i) => (
-                <li key={i} className="flex-1 min-[1440px]:border-l min-[1440px]:border-white/15 min-[1440px]:px-4 min-[1440px]:first:border-l-0 min-[1440px]:first:pl-0">
-                  <Skeleton className="h-12 w-32 bg-white/10" />
-                </li>
-              ))
-            : kpis.map((k) => {
-                const Icon = k.icon;
-                const body = (
-                  <>
-                    <Icon className="mt-1 h-6 w-6 shrink-0 text-white/85" strokeWidth={1.6} aria-hidden />
-                    <span className="min-w-0">
-                      <span className="tabular block text-[26px] font-semibold leading-8">{k.value}</span>
-                      <span className="block text-sm font-medium leading-snug text-white">{k.label}</span>
-                      {k.sub && <span className={cn('mt-0.5 block text-xs leading-snug', k.tone ? TONE[k.tone] : 'text-white/70')}>{k.sub}</span>}
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={k.key} className="min-w-0 flex-1 min-[1440px]:border-l min-[1440px]:border-white/15 min-[1440px]:px-4 min-[1440px]:first:border-l-0 min-[1440px]:first:pl-0">
-                    {k.href ? (
-                      <Link href={k.href} className="group -m-1.5 flex gap-2.5 rounded-md p-1.5 hover:bg-white/[0.06] focus-visible:outline-white">
-                        {body}
-                      </Link>
-                    ) : (
-                      <div className="flex gap-2.5">{body}</div>
-                    )}
-                  </li>
-                );
-              })}
-        </ul>
       </div>
+
+      <ul className="flex flex-wrap [&>li]:min-w-0 [&>li]:flex-[1_0_50%] [&>li]:shadow-panel sm:[&>li]:basis-1/3 xl:[&>li]:basis-0" aria-label="Indicateurs clés">
+        {loading
+          ? Array.from({ length: 6 }).map((_, i) => (
+              <li key={i} className="p-4">
+                <Skeleton className="h-[76px] w-full" />
+              </li>
+            ))
+          : kpis.map(({ key, icon: Icon, label, value, sub, tone, href }) => {
+              const body = (
+                <span className="block px-3 py-3.5 min-[1400px]:px-4">
+                  <span className="flex items-center gap-1.5 text-sm font-medium text-ink-muted">
+                    <Icon className="h-[18px] w-[18px] shrink-0 text-action" strokeWidth={1.8} aria-hidden />
+                    {label}
+                  </span>
+                  <span className="tabular mt-1 block text-[26px] font-semibold leading-8 text-navy">{value}</span>
+                  {sub && <span className={cn('mt-0.5 block text-xs', tone ? ['font-medium', TONE[tone]] : 'text-ink-muted')}>{sub}</span>}
+                </span>
+              );
+              return (
+                <li key={key}>
+                  {href ? (
+                    <Link href={href} className="block h-full transition-colors hover:bg-action-50 focus-visible:-outline-offset-2">
+                      {body}
+                    </Link>
+                  ) : body}
+                </li>
+              );
+            })}
+      </ul>
     </section>
   );
 }

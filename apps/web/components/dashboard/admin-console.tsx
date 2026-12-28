@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronRight, Lock, ServerCog, ShieldAlert, UsersRound, type LucideIcon } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, ServerCog, Settings2, ShieldCheck, UsersRound, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cn, fmtBytes, fmtDateTime } from '@/lib/format';
@@ -20,26 +20,42 @@ const STATE: Record<State, { label: string; cls: string; dot: string }> = {
 export function StateTag({ state, label }: { state: State; label?: string }) {
   const s = STATE[state];
   return (
-    <span className={cn('inline-flex items-center gap-1.5 rounded border px-1.5 py-px text-2xs font-semibold', s.cls)}>
+    <span className={cn('inline-flex shrink-0 items-center gap-1.5 rounded border px-1.5 py-px text-xs font-medium', s.cls)}>
       <span className={cn('h-1.5 w-1.5 rounded-full', s.dot)} aria-hidden />
       {label ?? s.label}
     </span>
   );
 }
 
-function Section({ icon: Icon, title, state, stateLabel, link, children }: { icon: LucideIcon; title: string; state?: State | null; stateLabel?: string; link: { href: string; label: string }; children: ReactNode }) {
+function Section({ icon: Icon, title, summary, state, stateLabel, link, children }: {
+  icon: LucideIcon;
+  title: string;
+  summary?: ReactNode;
+  state?: State | null;
+  stateLabel?: string;
+  link: { href: string; label: string };
+  children: ReactNode;
+}) {
   return (
-    <section className="flex min-w-0 flex-col px-4 py-4 md:px-5" aria-label={title}>
-      <div className="mb-3 flex items-center gap-2.5">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-navy text-white" aria-hidden>
-          <Icon className="h-4 w-4" />
-        </span>
-        <h3 className="min-w-0 flex-1 text-sm font-semibold text-navy">{title}</h3>
-        {state && <StateTag state={state} label={stateLabel} />}
-      </div>
-      <div className="flex-1">{children}</div>
-      <Link href={link.href} className="mt-3 inline-flex items-center gap-1 self-start text-sm font-medium text-action hover:underline">
-        {link.label} <ChevronRight className="h-4 w-4" aria-hidden />
+    <section className="min-w-0 px-4 py-3.5 xl:py-6" aria-label={title}>
+      <details className="group" open={!summary}>
+        <summary className="flex cursor-pointer list-none items-start gap-2 rounded-md sm:gap-3 [&::-webkit-details-marker]:hidden">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-action-50 text-action group-hover:bg-action-100 sm:h-9 sm:w-9">
+            <Icon className="h-5 w-5" aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+              <span className="font-semibold text-navy group-hover:text-action">{title}</span>
+              {summary && state && <StateTag state={state} label={stateLabel} />}
+            </span>
+            {summary && <span className="tabular mt-1 block text-sm text-ink-muted group-open:hidden">{summary}</span>}
+          </span>
+          <ChevronDown className="mt-1 h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" aria-hidden />
+        </summary>
+        <div className="mt-3">{children}</div>
+      </details>
+      <Link href={link.href} className="ml-9 mt-2 inline-flex items-center gap-1 text-sm font-medium text-action hover:underline sm:ml-12">
+        {link.label} <ArrowRight className="h-3.5 w-3.5" aria-hidden />
       </Link>
     </section>
   );
@@ -61,6 +77,8 @@ const SECURITY_LABELS: Record<string, string> = {
   'auth.password_change_failed': 'Échec de changement de mot de passe',
 };
 
+const pluralSuffix = (count?: number) => (count !== undefined && count > 1 ? 's' : '');
+
 /** Date locale AAAA-MM-JJ attendue par le filtre « Du » du journal d'audit. */
 function isoDay(iso: string) {
   const d = new Date(iso);
@@ -74,7 +92,6 @@ function isoDay(iso: string) {
  */
 export function AdminConsole({ admin }: { admin: AdminOverview }) {
   const { permissions: p, users, security, system } = admin;
-  const sections = [p.canUsers, p.canAuthAudit, p.canSystem].filter(Boolean).length;
   const day = isoDay(admin.since);
 
   const recentSecurity = [...(security.loginFailures?.items ?? []), ...(security.denied?.items ?? [])]
@@ -87,16 +104,28 @@ export function AdminConsole({ admin }: { admin: AdminOverview }) {
   const filesTotal = system.data?.filesByKind.reduce((s, f) => s + f.count, 0) ?? 0;
   const bytesTotal = system.data?.filesByKind.reduce((s, f) => s + f.bytes, 0) ?? 0;
   const jobsOk = system.data ? system.data.scheduledJobs.filter((j) => j.lastRun && !/FAIL|ERROR/.test(j.lastRun.status)).length : 0;
+  const serviceCount = system.data && Object.keys(system.data.checks).length;
 
   return (
-    <Panel title="Administration de la plateforme" bodyClassName="p-0">
-      <div className={cn('grid divide-y divide-line md:divide-x md:divide-y-0', sections === 3 ? 'md:grid-cols-3' : sections === 2 ? 'md:grid-cols-2' : '')}>
+    <Panel
+      title={<span className="text-[18px]">Administration</span>}
+      actions={p.canSystem && (
+        <Link href="/admin/settings" className="inline-flex items-center gap-1.5 text-sm font-medium text-action hover:underline">
+          <Settings2 className="h-4 w-4" aria-hidden /> Paramètres
+        </Link>
+      )}
+      bodyClassName="p-0"
+    >
+      <div className="divide-y divide-line">
         {p.canUsers && (
           <Section
             icon={UsersRound}
             title="Comptes utilisateurs"
+            summary={!users.loading && !users.error && (
+              <>{users.active ?? '—'} actif{pluralSuffix(users.active)} · {users.deactivated ?? '—'} désactivé{pluralSuffix(users.deactivated)}</>
+            )}
             state={users.locked === undefined ? null : users.locked > 0 ? 'attention' : 'ok'}
-            stateLabel={users.locked ? `${users.locked} verrouillé${users.locked > 1 ? 's' : ''}` : 'Aucun verrou'}
+            stateLabel={users.locked ? `${users.locked} verrouillé${pluralSuffix(users.locked)}` : 'Aucun verrou'}
             link={{ href: '/admin/users', label: 'Gérer les utilisateurs' }}
           >
             {users.loading ? (
@@ -131,8 +160,14 @@ export function AdminConsole({ admin }: { admin: AdminOverview }) {
 
         {p.canAuthAudit && (
           <Section
-            icon={ShieldAlert}
-            title="Sécurité · 24 dernières heures"
+            icon={ShieldCheck}
+            title="Sécurité · 24 h"
+            summary={!security.loading && !security.error && (
+              <>
+                {boundedCount(security.loginFailures)} échec{pluralSuffix(security.loginFailures?.items.length)} de connexion
+                {' · '}{boundedCount(security.denied)} accès refusé{pluralSuffix(security.denied?.items.length)}
+              </>
+            )}
             state={security.loading || security.error ? null : securityCount > 0 ? 'attention' : 'ok'}
             stateLabel={securityCount > 0 ? 'À surveiller' : 'Aucun incident'}
             link={{ href: `/admin/audit?result=DENIED&from=${day}`, label: 'Journal d’audit' }}
@@ -179,7 +214,21 @@ export function AdminConsole({ admin }: { admin: AdminOverview }) {
         )}
 
         {p.canSystem && (
-          <Section icon={ServerCog} title="État du système" state={system.state} link={{ href: '/admin/system', label: 'Détail d’exploitation' }}>
+          <Section
+            icon={ServerCog}
+            title="État du système"
+            state={system.state}
+            summary={!system.error && serviceCount !== undefined && (
+              <>
+                {serviceCount - system.depsDown}/{serviceCount} services disponibles
+                {system.failedJobs.length > 0 && ` · ${system.failedJobs.length} tâche${pluralSuffix(system.failedJobs.length)} en échec`}
+                {system.infectedFiles > 0 && ` · ${system.infectedFiles} en quarantaine`}
+                {system.failedEmails > 0 && ` · ${system.failedEmails} e-mail${pluralSuffix(system.failedEmails)} en échec`}
+                {system.antivirusOff && ' · Antivirus désactivé'}
+              </>
+            )}
+            link={{ href: '/admin/system', label: 'Détail d’exploitation' }}
+          >
             {system.loading ? (
               <Loading />
             ) : system.error || !system.data ? (

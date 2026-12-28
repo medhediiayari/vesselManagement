@@ -51,10 +51,10 @@ export function KpiTiles({ tiles, loading, label, className }: { tiles: KpiTile[
       {tiles.map((k) => {
         const body = (
           <>
-            <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-lg', TILE[k.tone])} aria-hidden>
+            <span className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-11 sm:w-11', TILE[k.tone])} aria-hidden>
               <k.icon className="h-5 w-5" />
             </span>
-            <span className="min-w-0 text-left">
+            <span className="min-w-0 text-left [overflow-wrap:anywhere]">
               <span className="block text-xs font-medium leading-tight text-ink-muted">{k.label}</span>
               <span className="tabular block text-xl font-semibold leading-7 text-navy">{k.value}</span>
               {k.sub && <span className="block text-xs leading-tight text-ink-muted">{k.sub}</span>}
@@ -62,9 +62,9 @@ export function KpiTiles({ tiles, loading, label, className }: { tiles: KpiTile[
           </>
         );
         const cls = cn(
-          'flex h-full w-full items-center gap-3 rounded-lg bg-white p-3 shadow-panel',
-          (k.onClick || k.href) && 'transition-shadow hover:shadow-[0_0_0_1px_#C3CED8]',
-          k.active && 'shadow-[0_0_0_2px_#176A79] hover:shadow-[0_0_0_2px_#176A79]',
+          'panel flex h-full w-full flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4',
+          (k.onClick || k.href) && 'transition-colors hover:bg-action-50',
+          k.active && 'bg-action-50 ring-2 ring-action',
         );
         return (
           <li key={k.key} className="min-w-0">

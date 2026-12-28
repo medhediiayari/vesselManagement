@@ -205,7 +205,7 @@ export function MemberPicker({ value, onChange }: { value: PickedMember | null; 
   return (
     <div>
       <div className="relative">
-        <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-ink-soft" aria-hidden />
+        <Search className="pointer-events-none absolute left-2.5 top-3 h-4 w-4 text-ink-soft" aria-hidden />
         <Input
           id={id}
           className="pl-8"
