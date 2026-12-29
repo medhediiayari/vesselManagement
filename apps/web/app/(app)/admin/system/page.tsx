@@ -27,6 +27,7 @@ const JOB_LABELS: Record<string, string> = {
   'cso-reminders': 'Rappels documents CSO',
   'purchasing-followup': 'Suivi achats',
   'voyage-notices': 'Notices de voyage',
+  'iskander-ais': 'Position AIS · ISKANDER',
   'orphan-files-cleanup': 'Purge des dépôts non rattachés',
 };
 
@@ -102,7 +103,7 @@ export default function SystemPage() {
                   <td className="tabular">{fmtDateTime(j.lastRun?.started_at)}</td>
                   <td>{j.lastRun ? <Badge tone={defaultTone(j.lastRun.status)}>{JOB_STATUS_LABELS[j.lastRun.status] ?? j.lastRun.status}</Badge> : <Badge tone="neutral">Jamais</Badge>}</td>
                   <td className="text-right">
-                    {j.name !== 'orphan-files-cleanup' && (
+                    {j.name !== 'orphan-files-cleanup' && j.name !== 'iskander-ais' && (
                       <Button
                         size="sm"
                         variant="ghost"

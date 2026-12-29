@@ -137,6 +137,7 @@ services:
       AV_MODE: ${APP_AV_MODE:-clamav}
       CLAMAV_HOST: clamav
       REDIS_URL: redis://redis:6379
+      VESSELAPI_KEY: ${VESSELAPI_KEY:-}
       EMAIL_MODE: ${EMAIL_MODE:-smtp}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025

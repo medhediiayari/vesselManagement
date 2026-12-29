@@ -12,6 +12,7 @@ export const SCHEDULED_JOBS = {
   CSO_REMINDERS: 'cso-reminders',
   PURCHASING_FOLLOWUP: 'purchasing-followup',
   VOYAGE_NOTICES: 'voyage-notices',
+  ISKANDER_AIS: 'iskander-ais',
   ORPHAN_FILES_CLEANUP: 'orphan-files-cleanup',
 } as const;
 

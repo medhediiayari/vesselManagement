@@ -45,6 +45,7 @@ const EnvSchema = z.object({
   CLAMAV_PORT: z.coerce.number().int().default(3310),
 
   REDIS_URL: z.string().default('redis://localhost:6380'),
+  VESSELAPI_KEY: z.string().trim().optional(),
   WORKERS_ENABLED: z
     .string()
     .optional()

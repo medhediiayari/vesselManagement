@@ -34,6 +34,26 @@ Modules API : `auth`, `admin` (users, roles, permissions, departments, settings,
 `audit`, `files` (MinIO), `notifications` (+ e-mails), `jobs` (BullMQ + planificateur), `documents` (PDF, Excel, numérotation),
 `vessels`, `members`, `certificates`, `cso`, `purchasing`, `voyages`, `noon`, `dashboard` (+ recherche globale), `exports`.
 
+**Suivi de flotte** (`/tracking`, API `GET /api/v1/vessels/tracking`) : Super Admin uniquement par défaut.
+Pour déléguer la consultation, attribuer `vessels.track` dans **Administration → Rôles & permissions → Flotte**.
+Ce droit donne accès aux données de position et de navigation du périmètre navire, pas aux rapports complets (`noon.view`).
+La carte locale (Natural Earth) présente les navires actifs ou désarmés et jusqu’à 30 relevés par navire,
+issus des Noon Reports soumis, corrigés ou acquittés, hors dates futures et corrections en cours.
+Les noms de pays, villes et ports sont fournis localement par [Natural Earth](https://www.naturalearthdata.com/)
+(`admin_0_countries` 50m, `populated_places` et `ports` 10m, sélection selon le zoom).
+Le lien VesselFinder ouvre le site externe par IMO ou MMSI. La carte ne sert pas à la navigation.
+
+**AIS terrestre d’ISKANDER (IMO 9375587)** : créer une clé sur [VesselAPI](https://dashboard.vesselapi.com/),
+renseigner `VESSELAPI_KEY` côté serveur dans `.env` (production : `.env.prod`), puis redémarrer l’API.
+Ne jamais publier la clé. Redis et le worker AMC (`WORKERS_ENABLED=true`) doivent rester actifs.
+BullMQ interroge `/v1/vessel/9375587/position` à **00:00, 09:00, 11:30 et 15:00, heure de Tunis**.
+Un seul appel par créneau, sans relance ni rattrapage après cinq minutes (124 appels sur 31 jours).
+Sans clé, aucun appel externe. Le bouton Actualiser et le rafraîchissement chaque minute ne lisent que les données AMC.
+La dernière position AIS est conservée sept jours dans Redis, séparément des Noon Reports.
+Le relevé le plus récent est affiché par défaut, avec avertissement après 24 h. Une absence de signal
+dans les 80 dernières heures (404) ou une erreur ne remplace pas le dernier relevé disponible.
+Usage interne uniquement, selon les [conditions du fournisseur](https://vesselapi.com/terms-and-conditions).
+
 ## 2. Démarrage rapide (développement)
 
 Prérequis : Node.js ≥ 20.10, Docker Desktop.

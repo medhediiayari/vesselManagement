@@ -11,6 +11,7 @@ import { FilesService, toFileDto } from '../files/files.service';
 import { poOwnFilter, prOwnFilter } from '../purchasing/purchasing-core.service';
 import { AddVesselAttachmentDto, CreateVesselDto, ListVesselsQuery, UpdateVesselDto, vesselConsistencyErrors } from './vessels.dto';
 import { escapeLike } from '../../common/utils/like';
+import { ISKANDER_IMO, VesselAisService } from './vessel-ais.service';
 
 export const OWNER_VESSEL_PHOTO = 'vessel_photo';
 export const OWNER_VESSEL_ATTACHMENT = 'vessel_attachment';
@@ -39,6 +40,7 @@ export class VesselsService implements OnModuleInit {
     private readonly audit: AuditService,
     private readonly files: FilesService,
     private readonly registry: FileAccessRegistry,
+    private readonly ais: VesselAisService,
   ) {}
 
   onModuleInit(): void {
@@ -78,6 +80,35 @@ export class VesselsService implements OnModuleInit {
     ]);
     const page = toPage(rows, q, total);
     return { ...page, items: page.items.map(serializeVessel) };
+  }
+
+  async tracking(ctx: AuthContext) {
+    const vessels = await this.prisma.vessel.findMany({
+      where: { ...vesselWhere(ctx, 'id'), status: { in: ['ACTIVE', 'LAID_UP'] } },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: {
+        id: true, name: true, imoNumber: true, mmsi: true,
+        noonReports: {
+          where: {
+            // Une correction en cours peut contenir des coordonnées non soumises (autosave).
+            status: { in: ['SUBMITTED', 'ACKNOWLEDGED', 'CORRECTED'] },
+            reportDateUtc: { lte: new Date() },
+            latitude: { gte: -90, lte: 90 },
+            longitude: { gte: -180, lte: 180 },
+          },
+          orderBy: [{ reportDateUtc: 'desc' }, { id: 'desc' }],
+          take: 30,
+          select: {
+            id: true, reportDateUtc: true, latitude: true, longitude: true,
+            courseDeg: true, speedKnots: true, nextPort: true, etaNextPort: true,
+          },
+        },
+      },
+    });
+    return Promise.all(vessels.map(async (v) => ({
+      ...v,
+      ais: v.imoNumber === ISKANDER_IMO ? await this.ais.read(v.id, v.mmsi) : null,
+    })));
   }
 
   async getAccessible(ctx: AuthContext, id: string) {

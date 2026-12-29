@@ -74,6 +74,7 @@ async function main() {
       code: 'ISK',
       name: 'M/V ISKANDER',
       imoNumber: '9375587',
+      mmsi: '672296000',
       vesselType: 'General cargo / Bulk',
       status: 'ACTIVE',
       timezone: 'Africa/Tunis',

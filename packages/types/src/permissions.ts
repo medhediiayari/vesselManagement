@@ -58,6 +58,7 @@ export const PERMISSIONS: PermissionDef[] = [
 
   // ---------------- Flotte
   p('vessels.view', 'fleet', 'Voir les navires accessibles'),
+  p('vessels.track', 'fleet', 'Consulter le suivi et les positions des navires', true),
   p('vessels.create', 'fleet', 'Créer un navire', true),
   p('vessels.edit', 'fleet', 'Modifier les informations officielles du navire'),
   p('vessel_crew.assign', 'fleet', "Gérer les affectations d'équipage"),

@@ -10,6 +10,7 @@ import {
   KeyRound,
   LayoutDashboard,
   type LucideIcon,
+  MapPinned,
   Package,
   Receipt,
   ScrollText,
@@ -48,6 +49,7 @@ export const NAV: NavGroup[] = [
     label: 'Flotte & équipages',
     items: [
       { href: '/vessels', label: 'Navires', icon: Ship, anyOf: ['vessels.view'] },
+      { href: '/tracking', label: 'Suivi de flotte', icon: MapPinned, anyOf: ['vessels.track'] },
       { href: '/members', label: 'Marins & personnel', icon: UsersRound, anyOf: ['members.view'] },
     ],
   },

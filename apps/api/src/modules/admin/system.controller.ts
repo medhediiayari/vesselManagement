@@ -84,7 +84,8 @@ export class SystemController {
   @RequirePermissions('settings.manage')
   async run(@Auth() ctx: AuthContext, @Param('name') name: string) {
     // Sans traitement enregistré, « queued » serait un faux succès (ADM-24)
-    if (!(Object.values(SCHEDULED_JOBS) as string[]).includes(name) || name === SCHEDULED_JOBS.ORPHAN_FILES_CLEANUP || !this.registry.get(name)) {
+    if (!(Object.values(SCHEDULED_JOBS) as string[]).includes(name) ||
+        name === SCHEDULED_JOBS.ORPHAN_FILES_CLEANUP || name === SCHEDULED_JOBS.ISKANDER_AIS || !this.registry.get(name)) {
       throw Errors.validation('Tâche inconnue ou non déclenchable');
     }
     const job = await this.scheduler.runNow(name);

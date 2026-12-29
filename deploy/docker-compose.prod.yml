@@ -105,6 +105,7 @@ services:
       S3_BUCKET_EXPORTS: amc-exports
       AV_MODE: disabled
       REDIS_URL: redis://redis:6379
+      VESSELAPI_KEY: ${VESSELAPI_KEY:-}
       EMAIL_MODE: ${EMAIL_MODE:-disabled}
       SMTP_HOST: ${SMTP_HOST:-localhost}
       SMTP_PORT: ${SMTP_PORT:-587}

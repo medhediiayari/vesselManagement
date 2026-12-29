@@ -1,3 +1,4 @@
+import { PREDEFINED_ROLES } from '@amc/types';
 import { AccessService } from './access.service';
 import { AuthContext, canAccessVessel, vesselWhere } from './auth-context';
 
@@ -42,6 +43,19 @@ function ctxWith(partial: Partial<AuthContext>): AuthContext {
 }
 
 describe('AccessService.computeEffectivePermissions', () => {
+  it('réserve le suivi de flotte au Super Admin par défaut et permet une délégation individuelle', async () => {
+    const roles = PREDEFINED_ROLES.map((r) => ({ id: r.key, key: r.key, permissions: r.permissions === '*' ? [] : [...r.permissions] }));
+    const otherRoles = roles.filter((r) => r.key !== 'SUPER_ADMIN');
+    const defaults = new AccessService(prismaMock({ roles: otherRoles }) as never);
+    const admin = new AccessService(prismaMock({ roles: roles.filter((r) => r.key === 'SUPER_ADMIN') }) as never);
+    const delegated = new AccessService(prismaMock({
+      roles: [], overrides: [{ permissionKey: 'vessels.track', effect: 'ALLOW' }],
+    }) as never);
+    expect((await defaults.computeEffectivePermissions('u1')).permissions.has('vessels.track')).toBe(false);
+    expect((await admin.computeEffectivePermissions('u2')).permissions.has('vessels.track')).toBe(true);
+    expect((await delegated.computeEffectivePermissions('u3')).permissions).toEqual(new Set(['vessels.track']));
+  });
+
   it('cumule les permissions de plusieurs rôles (ADM-022)', async () => {
     const prisma = prismaMock({
       roles: [

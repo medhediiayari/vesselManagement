@@ -31,6 +31,12 @@ export class VesselsController {
     return this.vessels.create(ctx, dto);
   }
 
+  @Get('tracking')
+  @RequirePermissions('vessels.track')
+  tracking(@Auth() ctx: AuthContext) {
+    return this.vessels.tracking(ctx);
+  }
+
   @Get(':id')
   @RequirePermissions('vessels.view')
   get(@Auth() ctx: AuthContext, @Param('id', ParseUUIDPipe) id: string) {
